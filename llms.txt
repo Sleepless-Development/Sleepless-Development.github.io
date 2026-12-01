@@ -53,6 +53,12 @@
   - Exports
     - [Client Exports](/docs/grid/exports/Client)
     - [Server Exports](/docs/grid/exports/Server)
+- Props
+  - [Sleepless Props](/docs/props)
+  - [Configuration](/docs/props/configuration)
+  - Exports
+    - [Client Exports](/docs/props/exports/Client)
+    - [Server Exports](/docs/props/exports/Server)
 - Inventory Addons
   - [Sleepless Inventory Addons](/docs/inventoryaddons)
   - [Back Items](/docs/inventoryaddons/back-items)

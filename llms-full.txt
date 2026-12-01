@@ -4526,6 +4526,117 @@ If you need help or have questions:
 * [GitHub Issues](https://github.com/Sleepless-Development/sleepless_pedmanager/issues)
 
 
+# Configuration (/docs/props/configuration)
+
+
+
+Shared settings live in `config.lua` at the resource root. The file returns the table.
+
+```lua
+local config = {
+    versionCheck = true,
+    debug = false,
+    adminAce = 'group.admin',
+    command = 'newprop',
+    lodDistance = 150,
+}
+
+return config
+```
+
+| Option         | Type      | Default       | Description                                     |
+| -------------- | --------- | ------------- | ----------------------------------------------- |
+| `versionCheck` | `boolean` | `true`        | Check GitHub for a newer release on start       |
+| `debug`        | `boolean` | `false`       | Print a server line when an admin places a prop |
+| `adminAce`     | `string`  | `group.admin` | Principal that receives the editor command      |
+| `command`      | `string`  | `newprop`     | Chat command that starts placement              |
+| `lodDistance`  | `number`  | `150`         | Lod distance applied to spawned props           |
+
+`debug` only enables that log line. There is no test command. The editor command stays available and follows `adminAce`.
+
+`/newprop` is restricted to the `adminAce` principal. Place, move, and delete require the command permission ox\_lib grants that principal, and the server console cannot run the command. Move and delete are ox\_target options on saved props. Those options are added for players who pass the check when the resource starts.
+
+Saved props are written to `placed_props`. The table is created on start. The creator column stores a character id from the running framework. With no character id, it stores `license2`, then `license`, then a `player:` id for that server id.
+
+
+# Sleepless Props (/docs/props)
+
+
+
+
+
+Persistent world props, streamed with sleepless\_grid. Other resources can register runtime props that despawn when they stop.
+
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_props" />
+
+<Callout type="info">
+  Saved props and server-registered runtime props stream in routing bucket 0, the global world.
+</Callout>
+
+## Features [#features]
+
+* **Saved props** stored in `placed_props`, created on resource start
+* **Grid streaming** so a client only spawns props in the cells it is streaming
+* **Admin editor** on `/newprop` for placing, moving, and deleting saved props
+* **Server runtime props** synced to players streaming that cell in routing bucket 0
+* **Client runtime props** with spawn callbacks and interact options on that client, in the routing bucket that client is streaming
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+* [oxmysql](https://github.com/communityox/oxmysql) (required)
+* [sleepless\_grid](https://github.com/Sleepless-Development/sleepless_grid) (required)
+* [object\_gizmo](https://github.com/DemiAutomatic/object_gizmo) (editor placement)
+* [ox\_target](https://github.com/communityox/ox_target) or [sleepless\_interact](https://github.com/Sleepless-Development/sleepless_interact) (editor move and delete)
+
+A framework bridge stores the creator id for Qbox, QBCore, ox\_core, or ESX. Qbox is preferred when more than one is started, then QBCore, ox\_core, and ESX. With no framework character id, the creator falls back to `license2`, then `license`, then a `player:` id for that server id.
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download [sleepless\_props](https://github.com/Sleepless-Development/sleepless_props) from GitHub.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `sleepless_props` folder in your server's resources directory. Keep the folder name so `exports.sleepless_props` resolves.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`, after the resources it calls:
+
+    ```bash
+    ensure ox_lib
+    ensure oxmysql
+    ensure sleepless_grid
+    ensure object_gizmo
+    ensure sleepless_interact
+    ensure sleepless_props
+    ```
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+Place a synced prop from the server. The invoking resource owns it.
+
+```lua
+local id = exports.sleepless_props:register({
+    model = 'prop_box_wood02a_pu',
+    pos = vec3(0.0, 0.0, 72.0),
+    rot = vec3(0.0, 0.0, 0.0),
+})
+```
+
+`/newprop` opens the editor for players allowed by `config.adminAce` (default `group.admin`).
+
+
 # Configuration (/docs/prompts/configuration)
 
 
@@ -7634,6 +7745,210 @@ local pedPoint = exports.sleepless_pedmanager:addPed({
 <Callout type="warn">
   Make sure ped models are valid and streamable. If a model fails to load, the ped will not spawn and no error may be thrown.
 </Callout>
+
+
+# Client Exports (/docs/props/exports/Client)
+
+
+
+Call these with `exports.sleepless_props`. Client props exist on this client. They are removed when the invoking resource stops, or when `sleepless_props` stops.
+
+***
+
+## registerPropType [#registerproptype]
+
+Register a prop type. Saved props and runtime props with that `type` call `onSpawn` and `onDespawn` on this client. Registering a type respawns props in the cells this client is streaming.
+
+```lua
+exports.sleepless_props:registerPropType({
+    label = 'Crate',
+    type = 'crate',
+    filter = {
+        [`prop_box_wood02a_pu`] = true,
+    },
+    onSpawn = function(propData)
+    end,
+    onDespawn = function(propData)
+    end,
+})
+```
+
+### PropTypeData [#proptypedata]
+
+| Property    | Type                              | Description                                                   |
+| ----------- | --------------------------------- | ------------------------------------------------------------- |
+| `label`     | `string?`                         | Label shown in the editor type list. Defaults to `type`       |
+| `type`      | `string`                          | Type stored on the prop                                       |
+| `filter`    | `table<number\|string, boolean>?` | When set, the editor only accepts these model names or hashes |
+| `onSpawn`   | `fun(propData: PropData)?`        | Called after the local object exists                          |
+| `onDespawn` | `fun(propData: PropData)?`        | Called before the local object is deleted                     |
+
+`static` is registered by default.
+
+***
+
+## registerRuntimeProps [#registerruntimeprops]
+
+Spawn one prop or a list on this client. Returns the ids assigned to them.
+
+```lua
+local ids = exports.sleepless_props:registerRuntimeProps({
+    {
+        model = 'prop_box_wood02a_pu',
+        pos = vec3(0.0, 0.0, 72.0),
+        rot = vec3(0.0, 0.0, 0.0),
+        interactType = 'sleepless_interact',
+        options = {
+            {
+                label = 'Open',
+                onSelect = function()
+                end,
+            },
+        },
+    },
+})
+```
+
+A single prop table is accepted as well as an array.
+
+| Property       | Type               | Description                                                     |
+| -------------- | ------------------ | --------------------------------------------------------------- |
+| `model`        | `string \| number` | Model name or hash                                              |
+| `pos`          | `vector3`          | World position                                                  |
+| `rot`          | `vector3?`         | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`               |
+| `id`           | `string?`          | Id to reuse. One is generated when omitted                      |
+| `type`         | `string?`          | Prop type. Defaults to `static`                                 |
+| `isFrozen`     | `boolean?`         | Defaults to `true`                                              |
+| `options`      | `table?`           | Options passed to `interactType`                                |
+| `interactType` | `string?`          | Export resource for `options`. Defaults to `sleepless_interact` |
+| `onSpawn`      | `function?`        | Called after spawn on this client                               |
+| `onDespawn`    | `function?`        | Called before despawn on this client                            |
+
+These props are not written to the database and are not sent to other players. They spawn in the routing bucket this client is streaming, and again when that cell loads.
+
+
+# Server Exports (/docs/props/exports/Server)
+
+
+
+Call these with `exports.sleepless_props`. The invoking resource owns the runtime props it registers. Stopping that resource deletes them.
+
+Props spawn for players streaming the cell in routing bucket 0. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
+
+***
+
+## register [#register]
+
+Create or replace one runtime prop. Returns the id.
+
+```lua
+local id = exports.sleepless_props:register({
+    id = 'crate-1',
+    model = 'prop_box_wood02a_pu',
+    pos = vec3(0.0, 0.0, 72.0),
+    rot = vec3(0.0, 0.0, 0.0),
+    metadata = { durability = 10 },
+})
+```
+
+Passing an `id` that this resource already registered replaces that prop. Fields you omit use their defaults. A new `pos` moves it between cells.
+
+| Property       | Type               | Description                                                                        |
+| -------------- | ------------------ | ---------------------------------------------------------------------------------- |
+| `model`        | `string \| number` | Model name or hash                                                                 |
+| `pos`          | `vector3`          | World position. The cell is derived from this                                      |
+| `rot`          | `vector3?`         | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`                                  |
+| `id`           | `string?`          | Stable id. One is generated when omitted. Reuse it to replace this resource's prop |
+| `type`         | `string?`          | Defaults to `static`                                                               |
+| `isFrozen`     | `boolean?`         | Defaults to `true`                                                                 |
+| `metadata`     | `table?`           | Replicated with the prop                                                           |
+| `options`      | `table?`           | Replicated option table. Functions are dropped                                     |
+| `interactType` | `string?`          | Client export used for `options`. Defaults to `sleepless_interact`                 |
+
+### Returns [#returns]
+
+| Type      | Description                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `string?` | Assigned id. Nil when `options` is not a table, `model` is not a string or number, `pos` is not a `vector3`, or the export is not called by a resource |
+
+***
+
+## update [#update]
+
+Replace fields on a runtime prop this resource registered. A new `pos` moves the prop between cells.
+
+```lua
+local updated = exports.sleepless_props:update(id, {
+    pos = vec3(1.0, 0.0, 72.0),
+    metadata = { durability = 9 },
+})
+```
+
+`id`, `resource`, `object`, `cellId`, and `spawnToken` in the partial table are ignored. `cellId` is recalculated from `pos`. A `pos` or `rot` that is not a `vector3` keeps the current value.
+
+### Returns [#returns-1]
+
+| Type      | Description                                                                              |
+| --------- | ---------------------------------------------------------------------------------------- |
+| `boolean` | `true` when the prop belonged to the invoking resource and the partial table was applied |
+
+***
+
+## delete [#delete]
+
+Delete one runtime prop by id.
+
+```lua
+local deleted = exports.sleepless_props:delete(id)
+```
+
+### Returns [#returns-2]
+
+| Type      | Description                                            |
+| --------- | ------------------------------------------------------ |
+| `boolean` | `true` when the prop existed for the invoking resource |
+
+***
+
+## clear [#clear]
+
+Delete every runtime prop the invoking resource registered.
+
+```lua
+exports.sleepless_props:clear()
+```
+
+***
+
+## getProp [#getprop]
+
+Read one runtime prop owned by the invoking resource.
+
+```lua
+local prop = exports.sleepless_props:getProp(id)
+```
+
+### Returns [#returns-3]
+
+| Type     | Description                           |
+| -------- | ------------------------------------- |
+| `table?` | The stored prop, including `metadata` |
+
+***
+
+## setMetadata [#setmetadata]
+
+Replace the `metadata` table and replicate it.
+
+```lua
+local updated = exports.sleepless_props:setMetadata(id, { durability = 8 })
+```
+
+### Returns [#returns-4]
+
+| Type      | Description                                                                      |
+| --------- | -------------------------------------------------------------------------------- |
+| `boolean` | `true` when the prop belonged to the invoking resource and `metadata` is a table |
 
 
 # Client Exports (/docs/prompts/exports/Client)
