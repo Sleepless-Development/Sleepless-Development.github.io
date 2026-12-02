@@ -75,4 +75,4 @@ A single prop table is accepted as well as an array.
 | `onSpawn`      | `function?`        | Called after spawn on this client                               |
 | `onDespawn`    | `function?`        | Called before despawn on this client                            |
 
-These props are not written to the database and are not sent to other players. They spawn in the routing bucket this client is streaming, and again when that cell loads.
+These props are not written to the database and are not sent to other players. They are not stored on a routing bucket. This client spawns them whenever it streams their cell, including after it changes bucket.

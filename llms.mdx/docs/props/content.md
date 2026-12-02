@@ -18,7 +18,7 @@ Persistent world props, streamed with sleepless\_grid. Other resources can regis
 * **Grid streaming** so a client only spawns props in the cells it is streaming, and only for its current routing bucket
 * **Admin editor** on `/newprop` for placing, moving, and deleting saved props. Placement uses your current routing bucket
 * **Server runtime props** synced to players streaming that cell in the prop's routing bucket
-* **Client runtime props** with spawn callbacks and interact options on that client, in the routing bucket that client is streaming
+* **Client runtime props** with spawn callbacks and interact options on that client. They follow that client across routing buckets
 
 ## Dependencies [#dependencies]
 
@@ -74,6 +74,6 @@ local id = exports.sleepless_props:register({
 })
 ```
 
-`bucket` is a routing bucket id, or a name from [sleepless\_routing](/docs/routing). Leave it out for bucket 0. An unknown name returns nil. Players only spawn the prop while they are streaming that cell in that bucket.
+`bucket` is a routing bucket id, or a name from [sleepless\_routing](/docs/routing). A number works on its own. A name needs `sleepless_routing` started and the name already registered. Leave it out for bucket 0. An unknown name returns nil. Each client in that bucket spawns a local object while it is streaming the prop's cell. Players in other buckets do not see it.
 
 `/newprop` opens the editor for players allowed by `config.adminAce` (default `group.admin`). The prop is saved in your current routing bucket.

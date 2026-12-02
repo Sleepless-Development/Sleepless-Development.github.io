@@ -4,7 +4,7 @@
 
 Call these with `exports.sleepless_props`. The invoking resource owns the runtime props it registers. Stopping that resource deletes them.
 
-Props spawn for players streaming the cell in the prop's routing bucket. The default bucket is 0. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
+Props spawn for players streaming the cell in the prop's routing bucket. The default bucket is 0. Each client creates a local object, so players in other buckets do not see it. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
 
 ***
 
@@ -25,18 +25,18 @@ local id = exports.sleepless_props:register({
 
 Passing an `id` that this resource already registered replaces that prop. Fields you omit use their defaults. A new `pos` moves it between cells. A new `bucket` moves it to that routing bucket.
 
-| Property       | Type                | Description                                                                                            |
-| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `model`        | `string \| number`  | Model name or hash                                                                                     |
-| `pos`          | `vector3`           | World position. The cell is derived from this                                                          |
-| `rot`          | `vector3?`          | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`                                                      |
-| `id`           | `string?`           | Stable id. One is generated when omitted. Reuse it to replace this resource's prop                     |
-| `type`         | `string?`           | Defaults to `static`                                                                                   |
-| `isFrozen`     | `boolean?`          | Defaults to `true`                                                                                     |
-| `bucket`       | `number \| string?` | Routing bucket id, or a `sleepless_routing` name. Defaults to `0`. The name must already be registered |
-| `metadata`     | `table?`            | Replicated with the prop                                                                               |
-| `options`      | `table?`            | Replicated option table. Functions are dropped                                                         |
-| `interactType` | `string?`           | Client export used for `options`. Defaults to `sleepless_interact`                                     |
+| Property       | Type                | Description                                                                                                                                                                              |
+| -------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`        | `string \| number`  | Model name or hash                                                                                                                                                                       |
+| `pos`          | `vector3`           | World position. The cell is derived from this                                                                                                                                            |
+| `rot`          | `vector3?`          | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`                                                                                                                                        |
+| `id`           | `string?`           | Stable id. One is generated when omitted. Reuse it to replace this resource's prop                                                                                                       |
+| `type`         | `string?`           | Defaults to `static`                                                                                                                                                                     |
+| `isFrozen`     | `boolean?`          | Defaults to `true`                                                                                                                                                                       |
+| `bucket`       | `number \| string?` | Routing bucket id, or a `sleepless_routing` name. Defaults to `0`. A number does not need `sleepless_routing`. A name requires it to be started, and the name must already be registered |
+| `metadata`     | `table?`            | Replicated with the prop                                                                                                                                                                 |
+| `options`      | `table?`            | Replicated option table. Functions are dropped                                                                                                                                           |
+| `interactType` | `string?`           | Client export used for `options`. Defaults to `sleepless_interact`                                                                                                                       |
 
 ### Returns [#returns]
 

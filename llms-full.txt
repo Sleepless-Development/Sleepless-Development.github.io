@@ -2378,607 +2378,6 @@ local options = {
 ```
 
 
-# Back Items (/docs/inventoryaddons/back-items)
-
-
-
-Attach items to player models with customizable bone positions and rotations. Supports weapons, backpacks, and custom items with priority-based slot management.
-
-You can find the configuration in `backitems/config.lua`.
-
-## Configuration Overview [#configuration-overview]
-
-The Back Items module has two main configuration sections:
-
-1. **Default Slots** (`Config.defaultSlots`) — Defines available attachment slots with bone positions and rotations
-2. **Back Items** (`Config.BackItems`) — Defines which items can be attached and how they display
-
-***
-
-## Default Slots [#default-slots]
-
-Default slots define the available positions for item attachment, each linked to a specific bone, position, and rotation.
-
-```lua
-Config.defaultSlots = {
-    ['back'] = {
-        { bone = 24818, pos = vec3(0.09, -0.16, 0.12), rot = vec3(0.0, 180.0, 0.0) },
-        -- Add more slots to allow multiple items on the back
-    }
-}
-```
-
-### Slot Properties [#slot-properties]
-
-| Property | Type     | Description                            |
-| -------- | -------- | -------------------------------------- |
-| `bone`   | `number` | The bone ID where the slot is attached |
-| `pos`    | `vec3`   | Position offset relative to the bone   |
-| `rot`    | `vec3`   | Rotation offset relative to the bone   |
-
-<Callout type="info">
-  Each slot group (e.g., `'back'`) can contain multiple slots, allowing multiple items to be displayed simultaneously based on priority.
-</Callout>
-
-***
-
-## Back Items [#back-items]
-
-Back items define which inventory items can be attached to the player model and how they are displayed. The **index** for each entry should match the **item name** in your inventory system.
-
-```lua
-Config.BackItems = {
-    ['WEAPON_CARBINERIFLE'] = {
-        prio = 3,
-        group = 'back',
-    },
-}
-```
-
-### BackItem Properties [#backitem-properties]
-
-| Property       | Type      | Required | Description                                                  |
-| -------------- | --------- | -------- | ------------------------------------------------------------ |
-| `prio`         | `number`  | Yes      | Display priority of the item (lower = higher priority)       |
-| `group`        | `string`  | No       | Slot group for the item (defaults to `'back'`)               |
-| `model`        | `number`  | No       | Model hash for non-weapon items or alternative weapon models |
-| `customPos`    | `table`   | No       | Custom position override (see below)                         |
-| `ignoreLimits` | `boolean` | No       | When `true`, the item attaches regardless of available slots |
-
-### Custom Position Properties [#custom-position-properties]
-
-| Property | Type     | Required | Description                   |
-| -------- | -------- | -------- | ----------------------------- |
-| `bone`   | `number` | No\*     | Bone ID for custom attachment |
-| `pos`    | `vec3`   | No\*     | Custom position offset        |
-| `rot`    | `vec3`   | No\*     | Custom rotation offset        |
-
-<Callout type="warn">
-  When using `ignoreLimits = true`, a complete `customPos` with `bone`, `pos`, and `rot` is **required**.
-</Callout>
-
-***
-
-## Examples [#examples]
-
-### Normal Weapon Back Item [#normal-weapon-back-item]
-
-Standard weapon that uses the default slot group and positioning:
-
-```lua
-Config.BackItems = {
-    ['WEAPON_CARBINERIFLE'] = {
-        prio = 3,
-        group = 'back',
-    },
-}
-```
-
-### Non-Weapon Back Item [#non-weapon-back-item]
-
-Non-weapon items require a `model` property since they don't have an inherent weapon model:
-
-```lua
-Config.BackItems = {
-    ['cone'] = {
-        prio = 3,
-        model = `prop_roadcone02a`,
-        group = 'back',
-    },
-}
-```
-
-### Weapon with Alternative Model [#weapon-with-alternative-model]
-
-Use a custom model instead of the default weapon model:
-
-```lua
-Config.BackItems = {
-    ['katana'] = {
-        prio = 3,
-        model = `sheathed_katana`,
-        group = 'back',
-    },
-}
-```
-
-### Weapon with Custom Position [#weapon-with-custom-position]
-
-Override the default slot position with partial custom offsets:
-
-```lua
-Config.BackItems = {
-    ['WEAPON_BAT'] = {
-        prio = 3,
-        group = 'back',
-        customPos = {
-            pos = { x = 0.4, y = -0.15 },
-            rot = { y = 270.0 },
-        },
-    },
-}
-```
-
-### Item with `ignoreLimits` [#item-with-ignorelimits]
-
-Items with `ignoreLimits` will **always** equip when in the inventory, regardless of available slots. A complete `customPos` is required.
-
-This example places a cone on the player's head:
-
-```lua
-Config.BackItems = {
-    ['cone'] = {
-        ignoreLimits = true,
-        model = `prop_roadcone02a`,
-        customPos = {
-            bone = 12844,
-            pos = vec3(0.06, 0.0, 0.0),
-            rot = vec3(0.0, 90.0, 0.0),
-        },
-    },
-}
-```
-
-<Callout type="info">
-  Items with `ignoreLimits` don't use a slot group or priority — they bypass the slot system entirely.
-</Callout>
-
-***
-
-## Customization Tips [#customization-tips]
-
-* Ensure correct bone IDs, positions, and rotations for desired item placements
-* Use `ignoreLimits` only with a complete `customPos` (bone, pos, and rot)
-* The `model` field is **required** for non-weapon items or when using an alternative weapon model
-* Lower `prio` values take precedence when multiple items compete for the same slot
-
-
-# Drag Craft (/docs/inventoryaddons/drag-craft)
-
-
-
-A simple crafting system using inventory drag-and-drop hooks. Players craft items by dragging one item onto another in their inventory. Works with ox\_inventory and sleepless\_inventory.
-
-## Configuration [#configuration]
-
-Recipes are defined in `dragcraft/config.lua`. Each recipe key is a pair of item names separated by a space — these are the two items the player drags onto each other.
-
-### Recipe Properties [#recipe-properties]
-
-| Property   | Type     | Required | Description                                                        |
-| ---------- | -------- | -------- | ------------------------------------------------------------------ |
-| `duration` | `number` | Yes      | Duration in milliseconds for the craft to complete                 |
-| `client`   | `table`  | No       | Client-side callbacks (`before` and `after`)                       |
-| `server`   | `table`  | No       | Server-side callbacks (`before`, `after`, and optional `metadata`) |
-| `costs`    | `table`  | Yes      | Items required and whether they are consumed                       |
-| `result`   | `table`  | Yes      | Array of resulting items from the craft                            |
-
-### Cost Properties [#cost-properties]
-
-Each entry in the `costs` table is keyed by item name:
-
-| Property | Type      | Description                                                                                                       |
-| -------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
-| `need`   | `number`  | Quantity required in the dragged slot. If between `0.0` and `1.0`, removes that percentage of durability instead. |
-| `remove` | `boolean` | Whether the item should be removed/consumed upon completion                                                       |
-
-<Callout type="info">
-  A `need` value of `0.1` with `remove = true` removes 10% durability per craft, allowing up to 10 uses before the item breaks.
-</Callout>
-
-<Callout type="warn">
-  Ingredient counts are checked against the **dragged slots**, not the player's total item count. The items are also removed from those slots on success.
-</Callout>
-
-### Result Properties [#result-properties]
-
-Each entry in the `result` array:
-
-| Property | Type     | Required | Description                                          |
-| -------- | -------- | -------- | ---------------------------------------------------- |
-| `name`   | `string` | Yes      | Item name to give the player                         |
-| `amount` | `number` | No       | Fixed quantity to give (use this **or** `min`/`max`) |
-| `min`    | `number` | No       | Minimum random quantity                              |
-| `max`    | `number` | No       | Maximum random quantity                              |
-
-### Callback Functions [#callback-functions]
-
-The `client` table supports `before` and `after`. The `server` table supports `before`, `after`, and `metadata`:
-
-| Callback                                 | Context         | Description                                                                                                    |
-| ---------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `before(recipeData)`                     | Client / Server | Runs before crafting starts. Return `false` to cancel the craft. Returning `true` or `nil` continues normally. |
-| `after(recipeData)`                      | Client / Server | Runs after crafting completes successfully.                                                                    |
-| `metadata(resultName, fromSlot, toSlot)` | Server          | Optional. Return a metadata table applied to that result item.                                                 |
-
-<Callout type="warn">
-  The `recipeData` parameter passed to `before` / `after` contains all the properties defined for that specific recipe.
-</Callout>
-
-### Complete Example [#complete-example]
-
-```lua
-RECIPES = {
-    ['garbage scrapmetal'] = {
-        duration = 2000,
-        client = {
-            before = function(recipeData)
-                -- Client logic before crafting
-                -- Return false to cancel the craft
-            end,
-            after = function(recipeData)
-                -- Client logic after successfully crafting
-            end,
-        },
-        server = {
-            before = function(recipeData)
-                -- Server logic before crafting
-                -- Return false to cancel the craft
-            end,
-            after = function(recipeData)
-                -- Server logic after successfully crafting
-            end,
-            metadata = function(resultName, fromSlot, toSlot)
-                -- Optional metadata for the resulting item
-                -- return { quality = 100 }
-            end,
-        },
-        costs = {
-            ['garbage'] = { need = 1, remove = true },
-            ['scrapmetal'] = { need = 0.1, remove = true },
-        },
-        result = {
-            { name = 'lockpick', amount = 1 },
-        },
-    },
-}
-```
-
-## Exports [#exports]
-
-### addRecipe [#addrecipe]
-
-Register a recipe externally from another resource.
-
-Craftable recipes (&#x2A;*`costs`*&#x2A;, &#x2A;*`result`*&#x2A;, &#x2A;*`duration`**, and server callbacks) must be registered on the **server**. The client export only stores client callbacks and cannot create a working craft.
-
-```lua
--- server
-local success = exports.sleepless_inventory_addons:addRecipe(key, data, target?)
-
--- client (callbacks only)
-exports.sleepless_inventory_addons:addRecipe(key, data)
-```
-
-#### Server Parameters [#server-parameters]
-
-| Parameter | Type      | Description                                                                           |
-| --------- | --------- | ------------------------------------------------------------------------------------- |
-| `key`     | `string`  | The recipe key — two item names separated by a space (e.g., `'garbage scrapmetal'`)   |
-| `data`    | `table`   | The recipe data. Must include `costs` and `result`                                    |
-| `target`  | `number?` | Optional player id to sync the recipe UI to. Omit (or pass `nil`) to sync all players |
-
-#### Server Returns [#server-returns]
-
-| Type      | Description                         |
-| --------- | ----------------------------------- |
-| `boolean` | `true` if the recipe was registered |
-
-#### Client Parameters [#client-parameters]
-
-| Parameter | Type     | Description                                                       |
-| --------- | -------- | ----------------------------------------------------------------- |
-| `key`     | `string` | The same recipe key used on the server                            |
-| `data`    | `table`  | Client-side data. Only `client` callbacks are used from this call |
-
-<Callout type="error">
-  A client-only `addRecipe` call does **not** register the recipe on the server. Players will not be able to craft it unless the same key is also registered from a server resource.
-</Callout>
-
-<Callout type="warn">
-  Callbacks only work in the context you register them. A client-side call can only register `client` callbacks, and a server-side call can only register `server` callbacks. Functions cannot be sent over the network.
-</Callout>
-
-<Tabs items="['Server', 'Client']">
-  <Tab value="Server">
-    ```lua
-    local success = exports.sleepless_inventory_addons:addRecipe('garbage scrapmetal', {
-        duration = 2000,
-        server = {
-            before = function(recipeData)
-                -- Server logic before crafting
-                -- Return false to cancel
-            end,
-            after = function(recipeData)
-                -- Server logic after crafting
-            end,
-            metadata = function(resultName, fromSlot, toSlot)
-                -- Optional metadata for the resulting item
-            end,
-        },
-        costs = {
-            ['garbage'] = { need = 1, remove = true },
-            ['scrapmetal'] = { need = 0.1, remove = true },
-        },
-        result = {
-            { name = 'lockpick', amount = 1 },
-        },
-    })
-    ```
-  </Tab>
-
-  <Tab value="Client">
-    ```lua
-    -- Only registers client callbacks. The craftable recipe must already
-    -- exist in config or be registered from the server export.
-    exports.sleepless_inventory_addons:addRecipe('garbage scrapmetal', {
-        client = {
-            before = function(recipeData)
-                -- Client logic before crafting
-                -- Return false to cancel
-            end,
-            after = function(recipeData)
-                -- Client logic after crafting
-            end,
-        },
-    })
-    ```
-  </Tab>
-</Tabs>
-
-
-# Sleepless Inventory Addons (/docs/inventoryaddons)
-
-
-
-
-
-Addon modules for ox\_inventory and sleepless\_inventory. Back items, drag crafting, and item carrying can be used independently or together.
-
-<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_inventory_addons" />
-
-## Features [#features]
-
-* 🎒 **Back Items** - Attach items to player models with customizable bone positions and rotations
-* 🔨 **Drag Craft** - Simple crafting system using inventory drag-and-drop mechanics
-* 📦 **Item Carry** - Automatic item carrying with animations and prop attachments
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/overextended/ox_lib) (required)
-* [ox\_inventory](https://github.com/overextended/ox_inventory) or [sleepless\_inventory](/docs/inventory)
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download a [release](https://github.com/Sleepless-Development/sleepless_inventory_addons/releases) or clone the repository:
-
-    ```bash
-    git clone https://github.com/Sleepless-Development/sleepless_inventory_addons.git
-    ```
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `sleepless_inventory_addons` folder in your server's resources directory.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add one of the following to your `server.cfg`. sleepless\_inventory provides ox\_inventory, so this resource starts with either inventory. Do not start both.
-
-    ```bash
-    ensure ox_lib
-    ensure ox_inventory
-    ensure sleepless_inventory_addons
-    ```
-
-    ```bash
-    ensure ox_lib
-    ensure sleepless_inventory
-    ensure sleepless_inventory_addons
-    ```
-  </div>
-
-  <div className="fd-step">
-    ### Configure Addons [#configure-addons-step]
-
-    Each addon has its own configuration file in its respective subfolder. See the individual addon pages for details:
-
-    * [Back Items](/docs/inventoryaddons/back-items) — `backitems/config.lua`
-    * [Drag Craft](/docs/inventoryaddons/drag-craft) — `dragcraft/config.lua`
-    * [Item Carry](/docs/inventoryaddons/item-carry) — `itemcarry/config.lua`
-  </div>
-</div>
-
-## Addons Overview [#addons-overview]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Back Items [#back-items-step]
-
-    Configure item attachments to player models with bone-specific positioning. Supports weapons, backpacks, and custom items with priority-based slot management. Items visually display on the player's back (or other bones) when in their inventory.
-  </div>
-
-  <div className="fd-step">
-    ### Drag Craft [#drag-craft-step]
-
-    Create crafting recipes that work with the inventory drag-and-drop system. Drag one item onto another to trigger a craft. Supports multi-item recipes, durability costs, and client/server-side callbacks for custom logic.
-  </div>
-
-  <div className="fd-step">
-    ### Item Carry [#item-carry-step]
-
-    Automatically attach props and play animations when players receive specific items. Includes options for vehicle blocking and walk-only mode for realistic item carrying behavior.
-
-    <Callout type="info">
-      Each addon can be configured independently. You only need to set up the addons you want to use — unused addons can be left with their default (empty) configurations.
-    </Callout>
-  </div>
-</div>
-
-## Support [#support]
-
-If you need help or have questions:
-
-* [Discord](https://discord.gg/A2bDPbfgNP)
-* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_inventory_addons/issues)
-
-
-# Item Carry (/docs/inventoryaddons/item-carry)
-
-
-
-Automatically attach props and play animations when players receive specific items. Includes vehicle blocking and walk-only options for realistic item carrying. Works with ox\_inventory and sleepless\_inventory.
-
-## Configuration [#configuration]
-
-The configuration file is located at `itemcarry/config.lua`. Each entry in the config table maps an inventory item name to its carry behavior.
-
-### Config Properties [#config-properties]
-
-| Property       | Type      | Required | Description                                                                   |
-| -------------- | --------- | -------- | ----------------------------------------------------------------------------- |
-| `walkOnly`     | `boolean` | No       | Whether the player can only walk while carrying this item                     |
-| `blockVehicle` | `boolean` | No       | Whether the player is blocked from entering vehicles while carrying this item |
-| `anim`         | `table`   | Yes      | Animation data for the carrying animation                                     |
-| `prop`         | `table`   | Yes      | Prop attachment data for the carried item                                     |
-
-### Animation Properties [#animation-properties]
-
-| Property | Type     | Required | Description                                       |
-| -------- | -------- | -------- | ------------------------------------------------- |
-| `dict`   | `string` | Yes      | Animation dictionary name                         |
-| `clip`   | `string` | Yes      | Animation clip name                               |
-| `flag`   | `number` | No       | Animation flag (controls looping, movement, etc.) |
-
-### Prop Properties [#prop-properties]
-
-| Property        | Type               | Required | Description                                            |
-| --------------- | ------------------ | -------- | ------------------------------------------------------ |
-| `bone`          | `number`           | Yes      | Bone index to attach the prop to                       |
-| `model`         | `number \| string` | Yes      | Model hash or string for the prop                      |
-| `placement`     | `table`            | Yes      | Position and rotation of the prop relative to the bone |
-| `placement.pos` | `vec3`             | Yes      | Position offset relative to the bone                   |
-| `placement.rot` | `vec3`             | Yes      | Rotation offset relative to the bone                   |
-
-## Examples [#examples]
-
-### Box Carry (Walk Only, No Vehicles) [#box-carry-walk-only-no-vehicles]
-
-```lua
-['box'] = {
-    walkOnly = true,
-    blockVehicle = true,
-    anim = {
-        dict = 'anim@heists@box_carry@',
-        clip = 'idle',
-        flag = 51,
-    },
-    prop = {
-        bone = 60309,
-        model = joaat('hei_prop_heist_box'),
-        placement = {
-            pos = vec3(0.025000, 0.080000, 0.255000),
-            rot = vec3(-145.000000, 290.000000, 0.000000),
-        },
-    },
-},
-```
-
-### Briefcase Carry (Free Movement) [#briefcase-carry-free-movement]
-
-```lua
-['briefcase'] = {
-    anim = {
-        dict = 'anim@heists@briefcase@',
-        clip = 'idle',
-        flag = 52,
-    },
-    prop = {
-        bone = 60310,
-        model = 'prop_briefcase_02',
-        placement = {
-            pos = vec3(0.035000, 0.070000, 0.240000),
-            rot = vec3(-135.000000, 280.000000, 0.000000),
-        },
-    },
-},
-```
-
-## Complete Config Example [#complete-config-example]
-
-```lua
-local config = {
-    ['box'] = {
-        walkOnly = true,
-        blockVehicle = true,
-        anim = {
-            dict = 'anim@heists@box_carry@',
-            clip = 'idle',
-            flag = 51,
-        },
-        prop = {
-            bone = 60309,
-            model = joaat('hei_prop_heist_box'),
-            placement = {
-                pos = vec3(0.025000, 0.080000, 0.255000),
-                rot = vec3(-145.000000, 290.000000, 0.000000),
-            },
-        },
-    },
-    ['briefcase'] = {
-        anim = {
-            dict = 'anim@heists@briefcase@',
-            clip = 'idle',
-            flag = 52,
-        },
-        prop = {
-            bone = 60310,
-            model = 'prop_briefcase_02',
-            placement = {
-                pos = vec3(0.035000, 0.070000, 0.240000),
-                rot = vec3(-135.000000, 280.000000, 0.000000),
-            },
-        },
-    },
-}
-```
-
-<Callout type="info">
-  The config key (e.g., `'box'`, `'briefcase'`) must match the item name in your inventory item definitions. When a player receives the item, the carry behavior activates automatically.
-</Callout>
-
-<Callout type="warn">
-  Ensure the animation dictionaries and prop models you reference are valid and available in the game. Invalid references will result in the carry behavior not displaying correctly.
-</Callout>
-
-
 # Configuration (/docs/lootbox/configuration)
 
 
@@ -4385,6 +3784,607 @@ The resource includes a `_items.lua` reference file in its root directory contai
 * See the [Framework Setup](/docs/lootbox/framework-setup) page for detailed troubleshooting
 
 
+# Back Items (/docs/inventoryaddons/back-items)
+
+
+
+Attach items to player models with customizable bone positions and rotations. Supports weapons, backpacks, and custom items with priority-based slot management.
+
+You can find the configuration in `backitems/config.lua`.
+
+## Configuration Overview [#configuration-overview]
+
+The Back Items module has two main configuration sections:
+
+1. **Default Slots** (`Config.defaultSlots`) — Defines available attachment slots with bone positions and rotations
+2. **Back Items** (`Config.BackItems`) — Defines which items can be attached and how they display
+
+***
+
+## Default Slots [#default-slots]
+
+Default slots define the available positions for item attachment, each linked to a specific bone, position, and rotation.
+
+```lua
+Config.defaultSlots = {
+    ['back'] = {
+        { bone = 24818, pos = vec3(0.09, -0.16, 0.12), rot = vec3(0.0, 180.0, 0.0) },
+        -- Add more slots to allow multiple items on the back
+    }
+}
+```
+
+### Slot Properties [#slot-properties]
+
+| Property | Type     | Description                            |
+| -------- | -------- | -------------------------------------- |
+| `bone`   | `number` | The bone ID where the slot is attached |
+| `pos`    | `vec3`   | Position offset relative to the bone   |
+| `rot`    | `vec3`   | Rotation offset relative to the bone   |
+
+<Callout type="info">
+  Each slot group (e.g., `'back'`) can contain multiple slots, allowing multiple items to be displayed simultaneously based on priority.
+</Callout>
+
+***
+
+## Back Items [#back-items]
+
+Back items define which inventory items can be attached to the player model and how they are displayed. The **index** for each entry should match the **item name** in your inventory system.
+
+```lua
+Config.BackItems = {
+    ['WEAPON_CARBINERIFLE'] = {
+        prio = 3,
+        group = 'back',
+    },
+}
+```
+
+### BackItem Properties [#backitem-properties]
+
+| Property       | Type      | Required | Description                                                  |
+| -------------- | --------- | -------- | ------------------------------------------------------------ |
+| `prio`         | `number`  | Yes      | Display priority of the item (lower = higher priority)       |
+| `group`        | `string`  | No       | Slot group for the item (defaults to `'back'`)               |
+| `model`        | `number`  | No       | Model hash for non-weapon items or alternative weapon models |
+| `customPos`    | `table`   | No       | Custom position override (see below)                         |
+| `ignoreLimits` | `boolean` | No       | When `true`, the item attaches regardless of available slots |
+
+### Custom Position Properties [#custom-position-properties]
+
+| Property | Type     | Required | Description                   |
+| -------- | -------- | -------- | ----------------------------- |
+| `bone`   | `number` | No\*     | Bone ID for custom attachment |
+| `pos`    | `vec3`   | No\*     | Custom position offset        |
+| `rot`    | `vec3`   | No\*     | Custom rotation offset        |
+
+<Callout type="warn">
+  When using `ignoreLimits = true`, a complete `customPos` with `bone`, `pos`, and `rot` is **required**.
+</Callout>
+
+***
+
+## Examples [#examples]
+
+### Normal Weapon Back Item [#normal-weapon-back-item]
+
+Standard weapon that uses the default slot group and positioning:
+
+```lua
+Config.BackItems = {
+    ['WEAPON_CARBINERIFLE'] = {
+        prio = 3,
+        group = 'back',
+    },
+}
+```
+
+### Non-Weapon Back Item [#non-weapon-back-item]
+
+Non-weapon items require a `model` property since they don't have an inherent weapon model:
+
+```lua
+Config.BackItems = {
+    ['cone'] = {
+        prio = 3,
+        model = `prop_roadcone02a`,
+        group = 'back',
+    },
+}
+```
+
+### Weapon with Alternative Model [#weapon-with-alternative-model]
+
+Use a custom model instead of the default weapon model:
+
+```lua
+Config.BackItems = {
+    ['katana'] = {
+        prio = 3,
+        model = `sheathed_katana`,
+        group = 'back',
+    },
+}
+```
+
+### Weapon with Custom Position [#weapon-with-custom-position]
+
+Override the default slot position with partial custom offsets:
+
+```lua
+Config.BackItems = {
+    ['WEAPON_BAT'] = {
+        prio = 3,
+        group = 'back',
+        customPos = {
+            pos = { x = 0.4, y = -0.15 },
+            rot = { y = 270.0 },
+        },
+    },
+}
+```
+
+### Item with `ignoreLimits` [#item-with-ignorelimits]
+
+Items with `ignoreLimits` will **always** equip when in the inventory, regardless of available slots. A complete `customPos` is required.
+
+This example places a cone on the player's head:
+
+```lua
+Config.BackItems = {
+    ['cone'] = {
+        ignoreLimits = true,
+        model = `prop_roadcone02a`,
+        customPos = {
+            bone = 12844,
+            pos = vec3(0.06, 0.0, 0.0),
+            rot = vec3(0.0, 90.0, 0.0),
+        },
+    },
+}
+```
+
+<Callout type="info">
+  Items with `ignoreLimits` don't use a slot group or priority — they bypass the slot system entirely.
+</Callout>
+
+***
+
+## Customization Tips [#customization-tips]
+
+* Ensure correct bone IDs, positions, and rotations for desired item placements
+* Use `ignoreLimits` only with a complete `customPos` (bone, pos, and rot)
+* The `model` field is **required** for non-weapon items or when using an alternative weapon model
+* Lower `prio` values take precedence when multiple items compete for the same slot
+
+
+# Drag Craft (/docs/inventoryaddons/drag-craft)
+
+
+
+A simple crafting system using inventory drag-and-drop hooks. Players craft items by dragging one item onto another in their inventory. Works with ox\_inventory and sleepless\_inventory.
+
+## Configuration [#configuration]
+
+Recipes are defined in `dragcraft/config.lua`. Each recipe key is a pair of item names separated by a space — these are the two items the player drags onto each other.
+
+### Recipe Properties [#recipe-properties]
+
+| Property   | Type     | Required | Description                                                        |
+| ---------- | -------- | -------- | ------------------------------------------------------------------ |
+| `duration` | `number` | Yes      | Duration in milliseconds for the craft to complete                 |
+| `client`   | `table`  | No       | Client-side callbacks (`before` and `after`)                       |
+| `server`   | `table`  | No       | Server-side callbacks (`before`, `after`, and optional `metadata`) |
+| `costs`    | `table`  | Yes      | Items required and whether they are consumed                       |
+| `result`   | `table`  | Yes      | Array of resulting items from the craft                            |
+
+### Cost Properties [#cost-properties]
+
+Each entry in the `costs` table is keyed by item name:
+
+| Property | Type      | Description                                                                                                       |
+| -------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| `need`   | `number`  | Quantity required in the dragged slot. If between `0.0` and `1.0`, removes that percentage of durability instead. |
+| `remove` | `boolean` | Whether the item should be removed/consumed upon completion                                                       |
+
+<Callout type="info">
+  A `need` value of `0.1` with `remove = true` removes 10% durability per craft, allowing up to 10 uses before the item breaks.
+</Callout>
+
+<Callout type="warn">
+  Ingredient counts are checked against the **dragged slots**, not the player's total item count. The items are also removed from those slots on success.
+</Callout>
+
+### Result Properties [#result-properties]
+
+Each entry in the `result` array:
+
+| Property | Type     | Required | Description                                          |
+| -------- | -------- | -------- | ---------------------------------------------------- |
+| `name`   | `string` | Yes      | Item name to give the player                         |
+| `amount` | `number` | No       | Fixed quantity to give (use this **or** `min`/`max`) |
+| `min`    | `number` | No       | Minimum random quantity                              |
+| `max`    | `number` | No       | Maximum random quantity                              |
+
+### Callback Functions [#callback-functions]
+
+The `client` table supports `before` and `after`. The `server` table supports `before`, `after`, and `metadata`:
+
+| Callback                                 | Context         | Description                                                                                                    |
+| ---------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `before(recipeData)`                     | Client / Server | Runs before crafting starts. Return `false` to cancel the craft. Returning `true` or `nil` continues normally. |
+| `after(recipeData)`                      | Client / Server | Runs after crafting completes successfully.                                                                    |
+| `metadata(resultName, fromSlot, toSlot)` | Server          | Optional. Return a metadata table applied to that result item.                                                 |
+
+<Callout type="warn">
+  The `recipeData` parameter passed to `before` / `after` contains all the properties defined for that specific recipe.
+</Callout>
+
+### Complete Example [#complete-example]
+
+```lua
+RECIPES = {
+    ['garbage scrapmetal'] = {
+        duration = 2000,
+        client = {
+            before = function(recipeData)
+                -- Client logic before crafting
+                -- Return false to cancel the craft
+            end,
+            after = function(recipeData)
+                -- Client logic after successfully crafting
+            end,
+        },
+        server = {
+            before = function(recipeData)
+                -- Server logic before crafting
+                -- Return false to cancel the craft
+            end,
+            after = function(recipeData)
+                -- Server logic after successfully crafting
+            end,
+            metadata = function(resultName, fromSlot, toSlot)
+                -- Optional metadata for the resulting item
+                -- return { quality = 100 }
+            end,
+        },
+        costs = {
+            ['garbage'] = { need = 1, remove = true },
+            ['scrapmetal'] = { need = 0.1, remove = true },
+        },
+        result = {
+            { name = 'lockpick', amount = 1 },
+        },
+    },
+}
+```
+
+## Exports [#exports]
+
+### addRecipe [#addrecipe]
+
+Register a recipe externally from another resource.
+
+Craftable recipes (&#x2A;*`costs`*&#x2A;, &#x2A;*`result`*&#x2A;, &#x2A;*`duration`**, and server callbacks) must be registered on the **server**. The client export only stores client callbacks and cannot create a working craft.
+
+```lua
+-- server
+local success = exports.sleepless_inventory_addons:addRecipe(key, data, target?)
+
+-- client (callbacks only)
+exports.sleepless_inventory_addons:addRecipe(key, data)
+```
+
+#### Server Parameters [#server-parameters]
+
+| Parameter | Type      | Description                                                                           |
+| --------- | --------- | ------------------------------------------------------------------------------------- |
+| `key`     | `string`  | The recipe key — two item names separated by a space (e.g., `'garbage scrapmetal'`)   |
+| `data`    | `table`   | The recipe data. Must include `costs` and `result`                                    |
+| `target`  | `number?` | Optional player id to sync the recipe UI to. Omit (or pass `nil`) to sync all players |
+
+#### Server Returns [#server-returns]
+
+| Type      | Description                         |
+| --------- | ----------------------------------- |
+| `boolean` | `true` if the recipe was registered |
+
+#### Client Parameters [#client-parameters]
+
+| Parameter | Type     | Description                                                       |
+| --------- | -------- | ----------------------------------------------------------------- |
+| `key`     | `string` | The same recipe key used on the server                            |
+| `data`    | `table`  | Client-side data. Only `client` callbacks are used from this call |
+
+<Callout type="error">
+  A client-only `addRecipe` call does **not** register the recipe on the server. Players will not be able to craft it unless the same key is also registered from a server resource.
+</Callout>
+
+<Callout type="warn">
+  Callbacks only work in the context you register them. A client-side call can only register `client` callbacks, and a server-side call can only register `server` callbacks. Functions cannot be sent over the network.
+</Callout>
+
+<Tabs items="['Server', 'Client']">
+  <Tab value="Server">
+    ```lua
+    local success = exports.sleepless_inventory_addons:addRecipe('garbage scrapmetal', {
+        duration = 2000,
+        server = {
+            before = function(recipeData)
+                -- Server logic before crafting
+                -- Return false to cancel
+            end,
+            after = function(recipeData)
+                -- Server logic after crafting
+            end,
+            metadata = function(resultName, fromSlot, toSlot)
+                -- Optional metadata for the resulting item
+            end,
+        },
+        costs = {
+            ['garbage'] = { need = 1, remove = true },
+            ['scrapmetal'] = { need = 0.1, remove = true },
+        },
+        result = {
+            { name = 'lockpick', amount = 1 },
+        },
+    })
+    ```
+  </Tab>
+
+  <Tab value="Client">
+    ```lua
+    -- Only registers client callbacks. The craftable recipe must already
+    -- exist in config or be registered from the server export.
+    exports.sleepless_inventory_addons:addRecipe('garbage scrapmetal', {
+        client = {
+            before = function(recipeData)
+                -- Client logic before crafting
+                -- Return false to cancel
+            end,
+            after = function(recipeData)
+                -- Client logic after crafting
+            end,
+        },
+    })
+    ```
+  </Tab>
+</Tabs>
+
+
+# Sleepless Inventory Addons (/docs/inventoryaddons)
+
+
+
+
+
+Addon modules for ox\_inventory and sleepless\_inventory. Back items, drag crafting, and item carrying can be used independently or together.
+
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_inventory_addons" />
+
+## Features [#features]
+
+* 🎒 **Back Items** - Attach items to player models with customizable bone positions and rotations
+* 🔨 **Drag Craft** - Simple crafting system using inventory drag-and-drop mechanics
+* 📦 **Item Carry** - Automatic item carrying with animations and prop attachments
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/overextended/ox_lib) (required)
+* [ox\_inventory](https://github.com/overextended/ox_inventory) or [sleepless\_inventory](/docs/inventory)
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/Sleepless-Development/sleepless_inventory_addons/releases) or clone the repository:
+
+    ```bash
+    git clone https://github.com/Sleepless-Development/sleepless_inventory_addons.git
+    ```
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `sleepless_inventory_addons` folder in your server's resources directory.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add one of the following to your `server.cfg`. sleepless\_inventory provides ox\_inventory, so this resource starts with either inventory. Do not start both.
+
+    ```bash
+    ensure ox_lib
+    ensure ox_inventory
+    ensure sleepless_inventory_addons
+    ```
+
+    ```bash
+    ensure ox_lib
+    ensure sleepless_inventory
+    ensure sleepless_inventory_addons
+    ```
+  </div>
+
+  <div className="fd-step">
+    ### Configure Addons [#configure-addons-step]
+
+    Each addon has its own configuration file in its respective subfolder. See the individual addon pages for details:
+
+    * [Back Items](/docs/inventoryaddons/back-items) — `backitems/config.lua`
+    * [Drag Craft](/docs/inventoryaddons/drag-craft) — `dragcraft/config.lua`
+    * [Item Carry](/docs/inventoryaddons/item-carry) — `itemcarry/config.lua`
+  </div>
+</div>
+
+## Addons Overview [#addons-overview]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Back Items [#back-items-step]
+
+    Configure item attachments to player models with bone-specific positioning. Supports weapons, backpacks, and custom items with priority-based slot management. Items visually display on the player's back (or other bones) when in their inventory.
+  </div>
+
+  <div className="fd-step">
+    ### Drag Craft [#drag-craft-step]
+
+    Create crafting recipes that work with the inventory drag-and-drop system. Drag one item onto another to trigger a craft. Supports multi-item recipes, durability costs, and client/server-side callbacks for custom logic.
+  </div>
+
+  <div className="fd-step">
+    ### Item Carry [#item-carry-step]
+
+    Automatically attach props and play animations when players receive specific items. Includes options for vehicle blocking and walk-only mode for realistic item carrying behavior.
+
+    <Callout type="info">
+      Each addon can be configured independently. You only need to set up the addons you want to use — unused addons can be left with their default (empty) configurations.
+    </Callout>
+  </div>
+</div>
+
+## Support [#support]
+
+If you need help or have questions:
+
+* [Discord](https://discord.gg/A2bDPbfgNP)
+* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_inventory_addons/issues)
+
+
+# Item Carry (/docs/inventoryaddons/item-carry)
+
+
+
+Automatically attach props and play animations when players receive specific items. Includes vehicle blocking and walk-only options for realistic item carrying. Works with ox\_inventory and sleepless\_inventory.
+
+## Configuration [#configuration]
+
+The configuration file is located at `itemcarry/config.lua`. Each entry in the config table maps an inventory item name to its carry behavior.
+
+### Config Properties [#config-properties]
+
+| Property       | Type      | Required | Description                                                                   |
+| -------------- | --------- | -------- | ----------------------------------------------------------------------------- |
+| `walkOnly`     | `boolean` | No       | Whether the player can only walk while carrying this item                     |
+| `blockVehicle` | `boolean` | No       | Whether the player is blocked from entering vehicles while carrying this item |
+| `anim`         | `table`   | Yes      | Animation data for the carrying animation                                     |
+| `prop`         | `table`   | Yes      | Prop attachment data for the carried item                                     |
+
+### Animation Properties [#animation-properties]
+
+| Property | Type     | Required | Description                                       |
+| -------- | -------- | -------- | ------------------------------------------------- |
+| `dict`   | `string` | Yes      | Animation dictionary name                         |
+| `clip`   | `string` | Yes      | Animation clip name                               |
+| `flag`   | `number` | No       | Animation flag (controls looping, movement, etc.) |
+
+### Prop Properties [#prop-properties]
+
+| Property        | Type               | Required | Description                                            |
+| --------------- | ------------------ | -------- | ------------------------------------------------------ |
+| `bone`          | `number`           | Yes      | Bone index to attach the prop to                       |
+| `model`         | `number \| string` | Yes      | Model hash or string for the prop                      |
+| `placement`     | `table`            | Yes      | Position and rotation of the prop relative to the bone |
+| `placement.pos` | `vec3`             | Yes      | Position offset relative to the bone                   |
+| `placement.rot` | `vec3`             | Yes      | Rotation offset relative to the bone                   |
+
+## Examples [#examples]
+
+### Box Carry (Walk Only, No Vehicles) [#box-carry-walk-only-no-vehicles]
+
+```lua
+['box'] = {
+    walkOnly = true,
+    blockVehicle = true,
+    anim = {
+        dict = 'anim@heists@box_carry@',
+        clip = 'idle',
+        flag = 51,
+    },
+    prop = {
+        bone = 60309,
+        model = joaat('hei_prop_heist_box'),
+        placement = {
+            pos = vec3(0.025000, 0.080000, 0.255000),
+            rot = vec3(-145.000000, 290.000000, 0.000000),
+        },
+    },
+},
+```
+
+### Briefcase Carry (Free Movement) [#briefcase-carry-free-movement]
+
+```lua
+['briefcase'] = {
+    anim = {
+        dict = 'anim@heists@briefcase@',
+        clip = 'idle',
+        flag = 52,
+    },
+    prop = {
+        bone = 60310,
+        model = 'prop_briefcase_02',
+        placement = {
+            pos = vec3(0.035000, 0.070000, 0.240000),
+            rot = vec3(-135.000000, 280.000000, 0.000000),
+        },
+    },
+},
+```
+
+## Complete Config Example [#complete-config-example]
+
+```lua
+local config = {
+    ['box'] = {
+        walkOnly = true,
+        blockVehicle = true,
+        anim = {
+            dict = 'anim@heists@box_carry@',
+            clip = 'idle',
+            flag = 51,
+        },
+        prop = {
+            bone = 60309,
+            model = joaat('hei_prop_heist_box'),
+            placement = {
+                pos = vec3(0.025000, 0.080000, 0.255000),
+                rot = vec3(-145.000000, 290.000000, 0.000000),
+            },
+        },
+    },
+    ['briefcase'] = {
+        anim = {
+            dict = 'anim@heists@briefcase@',
+            clip = 'idle',
+            flag = 52,
+        },
+        prop = {
+            bone = 60310,
+            model = 'prop_briefcase_02',
+            placement = {
+                pos = vec3(0.035000, 0.070000, 0.240000),
+                rot = vec3(-135.000000, 280.000000, 0.000000),
+            },
+        },
+    },
+}
+```
+
+<Callout type="info">
+  The config key (e.g., `'box'`, `'briefcase'`) must match the item name in your inventory item definitions. When a player receives the item, the carry behavior activates automatically.
+</Callout>
+
+<Callout type="warn">
+  Ensure the animation dictionaries and prop models you reference are valid and available in the game. Invalid references will result in the carry behavior not displaying correctly.
+</Callout>
+
+
 # Sleepless Ped Manager (/docs/pedmanager)
 
 
@@ -5277,7 +5277,7 @@ return config
 
 `/newprop` is restricted to the `adminAce` principal. Place, move, and delete require the command permission ox\_lib grants that principal, and the server console cannot run the command. Move and delete are ox\_target options on saved props. Those options are added for players who pass the check when the resource starts.
 
-Saved props are written to `placed_props`. The table is created on start. Existing tables gain a `bucket` column, and rows that predate it stay in bucket 0. `/newprop` stores the placer's current routing bucket. The creator column stores a character id from the running framework. With no character id, it stores `license2`, then `license`, then a `player:` id for that server id.
+Saved props are written to `placed_props`. The table is created on start. Existing tables gain a `bucket` column, and rows that predate it stay in bucket 0. `/newprop` stores the placer's current routing bucket. Moving a saved prop does not change that bucket, and the prop stays visible only while you are in it. The creator column stores a character id from the running framework. With no character id, it stores `license2`, then `license`, then a `player:` id for that server id.
 
 
 # Sleepless Props (/docs/props)
@@ -5300,7 +5300,7 @@ Persistent world props, streamed with sleepless\_grid. Other resources can regis
 * **Grid streaming** so a client only spawns props in the cells it is streaming, and only for its current routing bucket
 * **Admin editor** on `/newprop` for placing, moving, and deleting saved props. Placement uses your current routing bucket
 * **Server runtime props** synced to players streaming that cell in the prop's routing bucket
-* **Client runtime props** with spawn callbacks and interact options on that client, in the routing bucket that client is streaming
+* **Client runtime props** with spawn callbacks and interact options on that client. They follow that client across routing buckets
 
 ## Dependencies [#dependencies]
 
@@ -5356,173 +5356,9 @@ local id = exports.sleepless_props:register({
 })
 ```
 
-`bucket` is a routing bucket id, or a name from [sleepless\_routing](/docs/routing). Leave it out for bucket 0. An unknown name returns nil. Players only spawn the prop while they are streaming that cell in that bucket.
+`bucket` is a routing bucket id, or a name from [sleepless\_routing](/docs/routing). A number works on its own. A name needs `sleepless_routing` started and the name already registered. Leave it out for bucket 0. An unknown name returns nil. Each client in that bucket spawns a local object while it is streaming the prop's cell. Players in other buckets do not see it.
 
 `/newprop` opens the editor for players allowed by `config.adminAce` (default `group.admin`). The prop is saved in your current routing bucket.
-
-
-# Sleepless Routing (/docs/routing)
-
-
-
-
-
-A server-side routing bucket helper. Give an instance a name, move a player into it, and read the result from replicated player state.
-
-<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_routing" />
-
-## Features [#features]
-
-* **Named buckets** so callers store a name instead of a raw bucket id
-* **Clusters** so several buckets share one id for player lists and client events
-* **Reserved buckets** for the shared world and a hidden instance
-* **Replicated player state** for `currentBucket`, `oldBucket`, and `currentBucketName`
-* **Entities follow the player**: the occupied vehicle and objects attached to the ped move too
-* **Population control** on each named bucket
-
-## Buckets [#buckets]
-
-| Id   | Role                                                                                    |
-| ---- | --------------------------------------------------------------------------------------- |
-| `0`  | Global world. `routePlayerToGlobalBucket` sends a player here.                          |
-| `1`  | Hidden bucket. Population is disabled. `routePlayerToHiddenBucket` sends a player here. |
-| `2+` | Named buckets from `createBucketId` or `requestBucketId`.                               |
-
-`currentBucketName` is `nil` for the global and hidden buckets.
-
-<Callout type="warn">
-  Restarting `sleepless_routing` moves every online player back to bucket `0`, clears `currentBucketName`, and forgets named buckets and clusters.
-</Callout>
-
-## Player state [#player-state]
-
-Moving a player replicates three state bag fields on that player:
-
-| Field               | Type            | Meaning                                               |
-| ------------------- | --------------- | ----------------------------------------------------- |
-| `currentBucket`     | `number`        | Bucket they were moved into                           |
-| `oldBucket`         | `number`        | Bucket they were in before that move                  |
-| `currentBucketName` | `string \| nil` | Registered name, or `nil` when the bucket has no name |
-
-`0` is a real bucket. Check `== nil` when you need to know whether the state has been set.
-
-```lua
-AddStateBagChangeHandler('currentBucket', ('player:%s'):format(cache.serverId), function(_, _, bucket)
-    local name = LocalPlayer.state.currentBucketName
-    lib.print.info(bucket, name)
-end)
-```
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/communityox/ox_lib) (required)
-
-No framework resource is required. On join, bucket state is published for ox\_core, ESX, QBCore, and Qbox, and for any player who joins before those events fire.
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download a [release](https://github.com/Sleepless-Development/sleepless_routing/releases) from GitHub.
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `sleepless_routing` folder in your server's resources directory. Keep the folder name so `exports.sleepless_routing` resolves.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add the following to your `server.cfg`:
-
-    ```bash
-    ensure ox_lib
-    ensure sleepless_routing
-    ```
-  </div>
-</div>
-
-## Quick Start [#quick-start]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Open a named instance [#open-a-named-instance-step]
-
-    `requestBucketId` creates the bucket the first time and returns the same id after that. The second argument is population. `false` keeps ambient peds and traffic out of the instance. The third argument is an optional lockdown mode (`inactive`, `relaxed`, `strict`, `no_dummy`, `full`). Leave it unset when something inside the instance spawns networked entities from the client. `strict` blocks those spawns.
-
-    Other players in the same vehicle move with the player. A later `setBucketOptions` call can change population or lockdown on a bucket that already exists. `getPlayersInBucket` returns whoever is in it right now. `triggerClientEventForBucket` sends one client event to those players through `lib.triggerClientEvent`.
-
-    `currentBucket` stays aligned when another resource moves the player with `SetPlayerRoutingBucket`. The state bag updates from `onPlayerBucketChange`.
-
-    ```lua
-    lib.callback.register('myresource:enterHouse', function(source, propertyId)
-        local bucketId = exports.sleepless_routing:requestBucketId(('house_%s'):format(propertyId), false)
-        if not bucketId then return false end
-
-        return exports.sleepless_routing:addPlayerToBucket(source, bucketId, true)
-    end)
-    ```
-  </div>
-
-  <div className="fd-step">
-    ### Return to the world [#return-to-the-world-step]
-
-    ```lua
-    RegisterNetEvent('myresource:leftHouse', function()
-        exports.sleepless_routing:routePlayerToGlobalBucket(source)
-    end)
-    ```
-  </div>
-
-  <div className="fd-step">
-    ### Hide a player [#hide-a-player-step]
-
-    ```lua
-    exports.sleepless_routing:routePlayerToHiddenBucket(source)
-    ```
-  </div>
-</div>
-
-## Clusters [#clusters]
-
-A cluster is a name for several buckets. It does not move players. Use it when one client event, or one player list, should cover more than one instance.
-
-`createCluster` registers the name. `addBucketToCluster` takes a bucket id or a registered name and stores the numeric id. The same bucket can sit in more than one cluster. Adding it again is a no-op. `getClusterBuckets` returns those ids in the order they were added. `getPlayersInCluster` reads each player's live routing bucket, so a player moved by another resource is included when their current bucket is in the group.
-
-`triggerClientEventForCluster` uses the same argument order as `lib.triggerClientEvent`: event name, then the cluster name, then the payload. An empty cluster still returns `true`.
-
-`removeCluster` forgets the group only. `removeBucketId` does not take a bucket out of a cluster. After that name is gone, remove the member with its numeric id.
-
-```lua
-local routing = exports.sleepless_routing
-
-routing:createCluster('hotel')
-routing:requestBucketId('hotel_lobby', false)
-routing:requestBucketId('hotel_floor_2', false)
-routing:addBucketToCluster('hotel', 'hotel_lobby')
-routing:addBucketToCluster('hotel', 'hotel_floor_2')
-
-routing:triggerClientEventForCluster('myresource:client:hotelAlert', 'hotel', message)
-```
-
-## Debug [#debug]
-
-`/setroute` is registered only when `debug` is true in `config.lua`. It requires the `command` permission. With no argument, the player returns to the global bucket. With a name, they move into that named bucket (population off).
-
-```lua
-debug = true,
-```
-
-`versionCheckEnabled` checks GitHub for a newer release when the resource starts. Leave it `true` unless the server has no outbound access.
-
-## Support [#support]
-
-* [Discord](https://discord.gg/A2bDPbfgNP)
-* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_routing/issues)
 
 
 # Configuration (/docs/waypoints/configuration)
@@ -6036,122 +5872,168 @@ end)
 Client exports are documented on [Client](/docs/waypoints/exports/Client). Server exports are documented on [Server](/docs/waypoints/exports/Server). Defaults live in [Configuration](/docs/waypoints/configuration#timers).
 
 
-# Client Events (/docs/crafting/Events/Client)
+# Sleepless Routing (/docs/routing)
 
 
 
-Events triggered on the client that can be listened to for custom integrations.
-
-## sleepless\_crafting:PlayerOpenedStation [#sleepless_craftingplayeropenedstation]
-
-Triggered when the local player opens a crafting station.
-
-```lua
-RegisterNetEvent("sleepless_crafting:PlayerOpenedStation", function(benchId)
-    -- benchId: The ID of the crafting station that was opened
-    print("Player opened crafting station:", benchId)
-end)
-```
-
-### Parameters [#parameters]
-
-| Parameter | Type     | Description                                    |
-| --------- | -------- | ---------------------------------------------- |
-| `benchId` | `string` | The ID of the crafting station that was opened |
-
-***
-
-## sleepless\_crafting:PlayerClosedStation [#sleepless_craftingplayerclosedstation]
-
-Triggered when the local player closes a crafting station.
-
-```lua
-RegisterNetEvent("sleepless_crafting:PlayerClosedStation", function(benchId)
-    -- benchId: The ID of the crafting station that was closed
-    print("Player closed crafting station:", benchId)
-end)
-```
-
-### Parameters [#parameters-1]
-
-| Parameter | Type     | Description                                    |
-| --------- | -------- | ---------------------------------------------- |
-| `benchId` | `string` | The ID of the crafting station that was closed |
-
-### Example: Toggle HUD Visibility [#example-toggle-hud-visibility]
-
-```lua
-RegisterNetEvent("sleepless_crafting:PlayerOpenedStation", function(benchId)
-    -- Hide your custom HUD while crafting
-    exports.myHud:setVisible(false)
-end)
-
-RegisterNetEvent("sleepless_crafting:PlayerClosedStation", function(benchId)
-    -- Show your custom HUD again
-    exports.myHud:setVisible(true)
-end)
-```
 
 
-# Server Events (/docs/crafting/Events/Server)
+A server-side routing bucket helper. Give an instance a name, move a player into it, and read the result from replicated player state.
 
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_routing" />
 
+## Features [#features]
 
-## sleepless\_crafting:FinishedCraft [#sleepless_craftingfinishedcraft]
+* **Named buckets** so callers store a name instead of a raw bucket id
+* **Clusters** so several buckets share one id for player lists and client events
+* **Reserved buckets** for the shared world and a hidden instance
+* **Replicated player state** for `currentBucket`, `oldBucket`, and `currentBucketName`
+* **Entities follow the player**: the occupied vehicle and objects attached to the ped move too
+* **Population control** on each named bucket
 
-Triggered when a player successfully finishes crafting an item.
+## Buckets [#buckets]
 
-```lua
-RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
-    -- identifier: The player's character identifier
-    -- itemName: The name of the crafted item
-    print(identifier .. " crafted: " .. itemName)
-end)
-```
+| Id   | Role                                                                                    |
+| ---- | --------------------------------------------------------------------------------------- |
+| `0`  | Global world. `routePlayerToGlobalBucket` sends a player here.                          |
+| `1`  | Hidden bucket. Population is disabled. `routePlayerToHiddenBucket` sends a player here. |
+| `2+` | Named buckets from `createBucketId` or `requestBucketId`.                               |
 
-### Parameters [#parameters]
+`currentBucketName` is `nil` for the global and hidden buckets.
 
-| Parameter    | Type     | Description                           |
-| ------------ | -------- | ------------------------------------- |
-| `identifier` | `string` | The player's character identifier     |
-| `itemName`   | `string` | The name of the item that was crafted |
-
-### Example: Discord Logging [#example-discord-logging]
-
-```lua
-RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
-    -- Log to Discord
-    local embed = {
-        title = "Item Crafted",
-        description = string.format("**Player:** %s\n**Item:** %s", identifier, itemName),
-        color = 3066993
-    }
-    exports.yourLoggingResource:sendEmbed("crafting", embed)
-end)
-```
-
-### Example: Crafting XP System [#example-crafting-xp-system]
-
-```lua
-RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
-    local src = source
-
-    -- Award XP based on item crafted
-    local xpRewards = {
-        ["bandage"] = 5,
-        ["WEAPON_PISTOL"] = 25,
-        ["WEAPON_SMG"] = 50,
-        ["WEAPON_ASSAULTRIFLE"] = 100,
-    }
-
-    local xp = xpRewards[itemName] or 10
-    exports.yourXPResource:addXP(src, "crafting", xp)
-end)
-```
-
-<Callout type="info">
-  This event fires on the server after the crafting process is fully complete and the item has been given to the player.
+<Callout type="warn">
+  Restarting `sleepless_routing` moves every online player back to bucket `0`, clears `currentBucketName`, and forgets named buckets and clusters.
 </Callout>
+
+## Player state [#player-state]
+
+Moving a player replicates three state bag fields on that player:
+
+| Field               | Type            | Meaning                                               |
+| ------------------- | --------------- | ----------------------------------------------------- |
+| `currentBucket`     | `number`        | Bucket they were moved into                           |
+| `oldBucket`         | `number`        | Bucket they were in before that move                  |
+| `currentBucketName` | `string \| nil` | Registered name, or `nil` when the bucket has no name |
+
+`0` is a real bucket. Check `== nil` when you need to know whether the state has been set.
+
+```lua
+AddStateBagChangeHandler('currentBucket', ('player:%s'):format(cache.serverId), function(_, _, bucket)
+    local name = LocalPlayer.state.currentBucketName
+    lib.print.info(bucket, name)
+end)
+```
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+
+No framework resource is required. On join, bucket state is published for ox\_core, ESX, QBCore, and Qbox, and for any player who joins before those events fire.
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/Sleepless-Development/sleepless_routing/releases) from GitHub.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `sleepless_routing` folder in your server's resources directory. Keep the folder name so `exports.sleepless_routing` resolves.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`:
+
+    ```bash
+    ensure ox_lib
+    ensure sleepless_routing
+    ```
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Open a named instance [#open-a-named-instance-step]
+
+    `requestBucketId` creates the bucket the first time and returns the same id after that. The second argument is population. `false` keeps ambient peds and traffic out of the instance. The third argument is an optional lockdown mode (`inactive`, `relaxed`, `strict`, `no_dummy`, `full`). Leave it unset when something inside the instance spawns networked entities from the client. `strict` blocks those spawns.
+
+    Other players in the same vehicle move with the player. A later `setBucketOptions` call can change population or lockdown on a bucket that already exists. `getPlayersInBucket` returns whoever is in it right now. `triggerClientEventForBucket` sends one client event to those players through `lib.triggerClientEvent`.
+
+    `currentBucket` stays aligned when another resource moves the player with `SetPlayerRoutingBucket`. The state bag updates from `onPlayerBucketChange`.
+
+    ```lua
+    lib.callback.register('myresource:enterHouse', function(source, propertyId)
+        local bucketId = exports.sleepless_routing:requestBucketId(('house_%s'):format(propertyId), false)
+        if not bucketId then return false end
+
+        return exports.sleepless_routing:addPlayerToBucket(source, bucketId, true)
+    end)
+    ```
+  </div>
+
+  <div className="fd-step">
+    ### Return to the world [#return-to-the-world-step]
+
+    ```lua
+    RegisterNetEvent('myresource:leftHouse', function()
+        exports.sleepless_routing:routePlayerToGlobalBucket(source)
+    end)
+    ```
+  </div>
+
+  <div className="fd-step">
+    ### Hide a player [#hide-a-player-step]
+
+    ```lua
+    exports.sleepless_routing:routePlayerToHiddenBucket(source)
+    ```
+  </div>
+</div>
+
+## Clusters [#clusters]
+
+A cluster is a name for several buckets. It does not move players. Use it when one client event, or one player list, should cover more than one instance.
+
+`createCluster` registers the name. `addBucketToCluster` takes a bucket id or a registered name and stores the numeric id. The same bucket can sit in more than one cluster. Adding it again is a no-op. `getClusterBuckets` returns those ids in the order they were added. `getPlayersInCluster` reads each player's live routing bucket, so a player moved by another resource is included when their current bucket is in the group.
+
+`triggerClientEventForCluster` uses the same argument order as `lib.triggerClientEvent`: event name, then the cluster name, then the payload. An empty cluster still returns `true`.
+
+`removeCluster` forgets the group only. `removeBucketId` does not take a bucket out of a cluster. After that name is gone, remove the member with its numeric id.
+
+```lua
+local routing = exports.sleepless_routing
+
+routing:createCluster('hotel')
+routing:requestBucketId('hotel_lobby', false)
+routing:requestBucketId('hotel_floor_2', false)
+routing:addBucketToCluster('hotel', 'hotel_lobby')
+routing:addBucketToCluster('hotel', 'hotel_floor_2')
+
+routing:triggerClientEventForCluster('myresource:client:hotelAlert', 'hotel', message)
+```
+
+## Debug [#debug]
+
+`/setroute` is registered only when `debug` is true in `config.lua`. It requires the `command` permission. With no argument, the player returns to the global bucket. With a name, they move into that named bucket (population off).
+
+```lua
+debug = true,
+```
+
+`versionCheckEnabled` checks GitHub for a newer release when the resource starts. Leave it `true` unless the server has no outbound access.
+
+## Support [#support]
+
+* [Discord](https://discord.gg/A2bDPbfgNP)
+* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_routing/issues)
 
 
 # Server Exports (/docs/crafting/exports/Server)
@@ -6286,6 +6168,124 @@ function properties.getPropertyId(src)
     return nil
 end
 ```
+
+
+# Client Events (/docs/crafting/Events/Client)
+
+
+
+Events triggered on the client that can be listened to for custom integrations.
+
+## sleepless\_crafting:PlayerOpenedStation [#sleepless_craftingplayeropenedstation]
+
+Triggered when the local player opens a crafting station.
+
+```lua
+RegisterNetEvent("sleepless_crafting:PlayerOpenedStation", function(benchId)
+    -- benchId: The ID of the crafting station that was opened
+    print("Player opened crafting station:", benchId)
+end)
+```
+
+### Parameters [#parameters]
+
+| Parameter | Type     | Description                                    |
+| --------- | -------- | ---------------------------------------------- |
+| `benchId` | `string` | The ID of the crafting station that was opened |
+
+***
+
+## sleepless\_crafting:PlayerClosedStation [#sleepless_craftingplayerclosedstation]
+
+Triggered when the local player closes a crafting station.
+
+```lua
+RegisterNetEvent("sleepless_crafting:PlayerClosedStation", function(benchId)
+    -- benchId: The ID of the crafting station that was closed
+    print("Player closed crafting station:", benchId)
+end)
+```
+
+### Parameters [#parameters-1]
+
+| Parameter | Type     | Description                                    |
+| --------- | -------- | ---------------------------------------------- |
+| `benchId` | `string` | The ID of the crafting station that was closed |
+
+### Example: Toggle HUD Visibility [#example-toggle-hud-visibility]
+
+```lua
+RegisterNetEvent("sleepless_crafting:PlayerOpenedStation", function(benchId)
+    -- Hide your custom HUD while crafting
+    exports.myHud:setVisible(false)
+end)
+
+RegisterNetEvent("sleepless_crafting:PlayerClosedStation", function(benchId)
+    -- Show your custom HUD again
+    exports.myHud:setVisible(true)
+end)
+```
+
+
+# Server Events (/docs/crafting/Events/Server)
+
+
+
+## sleepless\_crafting:FinishedCraft [#sleepless_craftingfinishedcraft]
+
+Triggered when a player successfully finishes crafting an item.
+
+```lua
+RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
+    -- identifier: The player's character identifier
+    -- itemName: The name of the crafted item
+    print(identifier .. " crafted: " .. itemName)
+end)
+```
+
+### Parameters [#parameters]
+
+| Parameter    | Type     | Description                           |
+| ------------ | -------- | ------------------------------------- |
+| `identifier` | `string` | The player's character identifier     |
+| `itemName`   | `string` | The name of the item that was crafted |
+
+### Example: Discord Logging [#example-discord-logging]
+
+```lua
+RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
+    -- Log to Discord
+    local embed = {
+        title = "Item Crafted",
+        description = string.format("**Player:** %s\n**Item:** %s", identifier, itemName),
+        color = 3066993
+    }
+    exports.yourLoggingResource:sendEmbed("crafting", embed)
+end)
+```
+
+### Example: Crafting XP System [#example-crafting-xp-system]
+
+```lua
+RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
+    local src = source
+
+    -- Award XP based on item crafted
+    local xpRewards = {
+        ["bandage"] = 5,
+        ["WEAPON_PISTOL"] = 25,
+        ["WEAPON_SMG"] = 50,
+        ["WEAPON_ASSAULTRIFLE"] = 100,
+    }
+
+    local xp = xpRewards[itemName] or 10
+    exports.yourXPResource:addXP(src, "crafting", xp)
+end)
+```
+
+<Callout type="info">
+  This event fires on the server after the crafting process is fully complete and the item has been given to the player.
+</Callout>
 
 
 # Client Exports (/docs/gizmo/exports/Client)
@@ -8387,7 +8387,7 @@ A single prop table is accepted as well as an array.
 | `onSpawn`      | `function?`        | Called after spawn on this client                               |
 | `onDespawn`    | `function?`        | Called before despawn on this client                            |
 
-These props are not written to the database and are not sent to other players. They spawn in the routing bucket this client is streaming, and again when that cell loads.
+These props are not written to the database and are not sent to other players. They are not stored on a routing bucket. This client spawns them whenever it streams their cell, including after it changes bucket.
 
 
 # Server Exports (/docs/props/exports/Server)
@@ -8396,7 +8396,7 @@ These props are not written to the database and are not sent to other players. T
 
 Call these with `exports.sleepless_props`. The invoking resource owns the runtime props it registers. Stopping that resource deletes them.
 
-Props spawn for players streaming the cell in the prop's routing bucket. The default bucket is 0. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
+Props spawn for players streaming the cell in the prop's routing bucket. The default bucket is 0. Each client creates a local object, so players in other buckets do not see it. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
 
 ***
 
@@ -8417,18 +8417,18 @@ local id = exports.sleepless_props:register({
 
 Passing an `id` that this resource already registered replaces that prop. Fields you omit use their defaults. A new `pos` moves it between cells. A new `bucket` moves it to that routing bucket.
 
-| Property       | Type                | Description                                                                                            |
-| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `model`        | `string \| number`  | Model name or hash                                                                                     |
-| `pos`          | `vector3`           | World position. The cell is derived from this                                                          |
-| `rot`          | `vector3?`          | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`                                                      |
-| `id`           | `string?`           | Stable id. One is generated when omitted. Reuse it to replace this resource's prop                     |
-| `type`         | `string?`           | Defaults to `static`                                                                                   |
-| `isFrozen`     | `boolean?`          | Defaults to `true`                                                                                     |
-| `bucket`       | `number \| string?` | Routing bucket id, or a `sleepless_routing` name. Defaults to `0`. The name must already be registered |
-| `metadata`     | `table?`            | Replicated with the prop                                                                               |
-| `options`      | `table?`            | Replicated option table. Functions are dropped                                                         |
-| `interactType` | `string?`           | Client export used for `options`. Defaults to `sleepless_interact`                                     |
+| Property       | Type                | Description                                                                                                                                                                              |
+| -------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`        | `string \| number`  | Model name or hash                                                                                                                                                                       |
+| `pos`          | `vector3`           | World position. The cell is derived from this                                                                                                                                            |
+| `rot`          | `vector3?`          | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`                                                                                                                                        |
+| `id`           | `string?`           | Stable id. One is generated when omitted. Reuse it to replace this resource's prop                                                                                                       |
+| `type`         | `string?`           | Defaults to `static`                                                                                                                                                                     |
+| `isFrozen`     | `boolean?`          | Defaults to `true`                                                                                                                                                                       |
+| `bucket`       | `number \| string?` | Routing bucket id, or a `sleepless_routing` name. Defaults to `0`. A number does not need `sleepless_routing`. A name requires it to be started, and the name must already be registered |
+| `metadata`     | `table?`            | Replicated with the prop                                                                                                                                                                 |
+| `options`      | `table?`            | Replicated option table. Functions are dropped                                                                                                                                           |
+| `interactType` | `string?`           | Client export used for `options`. Defaults to `sleepless_interact`                                                                                                                       |
 
 ### Returns [#returns]
 
@@ -8514,675 +8514,6 @@ local updated = exports.sleepless_props:setMetadata(id, { durability = 8 })
 | Type      | Description                                                                      |
 | --------- | -------------------------------------------------------------------------------- |
 | `boolean` | `true` when the prop belonged to the invoking resource and `metadata` is a table |
-
-
-# Server Exports (/docs/routing/exports/Server)
-
-
-
-All of these exports are server-side. Call them with `exports.sleepless_routing`.
-
-Bucket `0` is the global world. Bucket `1` is the hidden bucket. Named buckets start at `2`.
-
-***
-
-## getPlayerBucket [#getplayerbucket]
-
-Returns the replicated state and the live routing bucket for a player.
-
-```lua
-local state = exports.sleepless_routing:getPlayerBucket(playerId)
-```
-
-### Parameters [#parameters]
-
-| Parameter  | Type     | Description             |
-| ---------- | -------- | ----------------------- |
-| `playerId` | `number` | Server id of the player |
-
-### Returns [#returns]
-
-| Type                       | Description                         |
-| -------------------------- | ----------------------------------- |
-| `PlayerBucketState \| nil` | `nil` when the player is not online |
-
-### PlayerBucketState [#playerbucketstate]
-
-| Field           | Type            | Description                              |
-| --------------- | --------------- | ---------------------------------------- |
-| `currentBucket` | `number \| nil` | Replicated `currentBucket` state         |
-| `oldBucket`     | `number \| nil` | Replicated `oldBucket` state             |
-| `bucket`        | `number`        | Live value from `GetPlayerRoutingBucket` |
-
-`currentBucket` is the last bucket this resource published. `bucket` is the routing bucket the game is using right now.
-
-### Example [#example]
-
-```lua
-local state = exports.sleepless_routing:getPlayerBucket(source)
-if not state then return end
-
-print(state.currentBucket, state.oldBucket, state.bucket)
-```
-
-***
-
-## addPlayerToBucket [#addplayertobucket]
-
-Moves a player into a bucket. The vehicle they are sitting in moves with them, including the other players in that vehicle and any non-player peds in its seats. Objects attached to the ped move too.
-
-Replicates `oldBucket`, `currentBucket`, and `currentBucketName` on that player. `currentBucketName` is the registered name, or `nil` for buckets `0` and `1`.
-
-```lua
-local ok = exports.sleepless_routing:addPlayerToBucket(playerId, bucket, force)
-```
-
-### Parameters [#parameters-1]
-
-| Parameter  | Type       | Description                                                                                   |
-| ---------- | ---------- | --------------------------------------------------------------------------------------------- |
-| `playerId` | `number`   | Server id of the player                                                                       |
-| `bucket`   | `number`   | Target routing bucket. `0` is valid                                                           |
-| `force`    | `boolean?` | When `true`, apply the move even if the player is already in that bucket. Defaults to `false` |
-
-### Returns [#returns-1]
-
-| Type      | Description                                                 |
-| --------- | ----------------------------------------------------------- |
-| `boolean` | `true` when the player is in the requested bucket afterward |
-
-Pass `true` for `force` when the caller needs attached entities moved again, or when the replicated state may be stale.
-
-### Example [#example-1]
-
-```lua
-local bucketId = exports.sleepless_routing:requestBucketId('apartment_4b', false)
-if not bucketId then return end
-
-exports.sleepless_routing:addPlayerToBucket(source, bucketId, true)
-```
-
-***
-
-## routePlayerToHiddenBucket [#routeplayertohiddenbucket]
-
-Moves a player into bucket `1`. Population in that bucket is disabled for the life of the resource.
-
-```lua
-local ok = exports.sleepless_routing:routePlayerToHiddenBucket(playerId)
-```
-
-### Parameters [#parameters-2]
-
-| Parameter  | Type     | Description             |
-| ---------- | -------- | ----------------------- |
-| `playerId` | `number` | Server id of the player |
-
-### Returns [#returns-2]
-
-| Type      | Description                                    |
-| --------- | ---------------------------------------------- |
-| `boolean` | `true` when the player is in the hidden bucket |
-
-### Example [#example-2]
-
-```lua
-exports.sleepless_routing:routePlayerToHiddenBucket(source)
-```
-
-***
-
-## routePlayerToGlobalBucket [#routeplayertoglobalbucket]
-
-Moves a player into bucket `0`, the shared world.
-
-```lua
-local ok = exports.sleepless_routing:routePlayerToGlobalBucket(playerId)
-```
-
-### Parameters [#parameters-3]
-
-| Parameter  | Type     | Description             |
-| ---------- | -------- | ----------------------- |
-| `playerId` | `number` | Server id of the player |
-
-### Returns [#returns-3]
-
-| Type      | Description                                    |
-| --------- | ---------------------------------------------- |
-| `boolean` | `true` when the player is in the global bucket |
-
-### Example [#example-3]
-
-```lua
-RegisterNetEvent('myresource:leftInterior', function()
-    exports.sleepless_routing:routePlayerToGlobalBucket(source)
-end)
-```
-
-***
-
-## createBucketId [#createbucketid]
-
-Registers a new named bucket. If the name already exists, the existing id is returned and the population and lockdown arguments are ignored.
-
-Population and lockdown apply only on the first create. An omitted population value defaults to `false`. An omitted lockdown leaves FiveM's default, `inactive`.
-
-```lua
-local bucketId = exports.sleepless_routing:createBucketId(name, population, lockdown)
-```
-
-### Parameters [#parameters-4]
-
-| Parameter    | Type                                                           | Description                                                                         |
-| ------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `name`       | `string`                                                       | Non-empty bucket name                                                               |
-| `population` | `boolean?`                                                     | `SetRoutingBucketPopulationEnabled` for the new bucket. Defaults to `false`         |
-| `lockdown`   | `'inactive' \| 'relaxed' \| 'strict' \| 'no_dummy' \| 'full'?` | `SetRoutingBucketEntityLockdownMode`. An unknown string makes the call return `nil` |
-
-`strict` blocks client-created entities. Leave lockdown unset when a script inside the instance spawns networked entities from the client.
-
-### Returns [#returns-4]
-
-| Type            | Description                                                                |
-| --------------- | -------------------------------------------------------------------------- |
-| `number \| nil` | Bucket id, or `nil` when `name` is empty or `lockdown` is not a known mode |
-
-### Example [#example-4]
-
-```lua
-local quiet = exports.sleepless_routing:createBucketId('intro', false, 'strict')
-local city = exports.sleepless_routing:createBucketId('public_event', true)
-```
-
-***
-
-## requestBucketId [#requestbucketid]
-
-Returns the id for a name. Creates the bucket when the name is not registered yet.
-
-```lua
-local bucketId = exports.sleepless_routing:requestBucketId(name, population, lockdown)
-```
-
-### Parameters [#parameters-5]
-
-| Parameter    | Type                                                           | Description                                                                                |
-| ------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `name`       | `string`                                                       | Non-empty bucket name                                                                      |
-| `population` | `boolean?`                                                     | Used only when this call creates the bucket. Defaults to `false`                           |
-| `lockdown`   | `'inactive' \| 'relaxed' \| 'strict' \| 'no_dummy' \| 'full'?` | Used only when this call creates the bucket. An unknown string makes the call return `nil` |
-
-### Returns [#returns-5]
-
-| Type            | Description                                                                |
-| --------------- | -------------------------------------------------------------------------- |
-| `number \| nil` | Bucket id, or `nil` when `name` is empty or `lockdown` is not a known mode |
-
-### Example [#example-5]
-
-```lua
-local bucketId = exports.sleepless_routing:requestBucketId(('house_%s'):format(propertyId), false)
-exports.sleepless_routing:addPlayerToBucket(source, bucketId, true)
-```
-
-***
-
-## getBucketId [#getbucketid]
-
-Looks up a name and returns its id when that name is already registered.
-
-```lua
-local bucketId = exports.sleepless_routing:getBucketId(name)
-```
-
-### Parameters [#parameters-6]
-
-| Parameter | Type     | Description |
-| --------- | -------- | ----------- |
-| `name`    | `string` | Bucket name |
-
-### Returns [#returns-6]
-
-| Type            | Description                                         |
-| --------------- | --------------------------------------------------- |
-| `number \| nil` | Bucket id, or `nil` when the name is not registered |
-
-### Example [#example-6]
-
-```lua
-local bucketId = exports.sleepless_routing:getBucketId('house_12')
-if not bucketId then return end
-```
-
-***
-
-## getBucketName [#getbucketname]
-
-Looks up the name for a bucket id. Buckets `0` and `1` are unnamed.
-
-```lua
-local name = exports.sleepless_routing:getBucketName(bucketId)
-```
-
-### Parameters [#parameters-7]
-
-| Parameter  | Type     | Description       |
-| ---------- | -------- | ----------------- |
-| `bucketId` | `number` | Routing bucket id |
-
-### Returns [#returns-7]
-
-| Type            | Description               |
-| --------------- | ------------------------- |
-| `string \| nil` | Registered name, or `nil` |
-
-### Example [#example-7]
-
-```lua
-local state = exports.sleepless_routing:getPlayerBucket(source)
-local name = state and exports.sleepless_routing:getBucketName(state.bucket)
-```
-
-***
-
-## removeBucketId [#removebucketid]
-
-Forgets a registered name. The numeric bucket is not deleted, and players still inside it stay there. Their `currentBucketName` state is cleared.
-
-A later `requestBucketId` with the same name allocates a new id.
-
-```lua
-local removed = exports.sleepless_routing:removeBucketId(name)
-```
-
-### Parameters [#parameters-8]
-
-| Parameter | Type     | Description |
-| --------- | -------- | ----------- |
-| `name`    | `string` | Bucket name |
-
-### Returns [#returns-8]
-
-| Type      | Description                         |
-| --------- | ----------------------------------- |
-| `boolean` | `true` when the name was registered |
-
-### Example [#example-8]
-
-```lua
-exports.sleepless_routing:routePlayerToGlobalBucket(source)
-exports.sleepless_routing:removeBucketId(('house_%s'):format(propertyId))
-```
-
-***
-
-## setBucketOptions [#setbucketoptions]
-
-Changes population, lockdown, or both on a bucket that already exists. Pass a bucket id or a registered name. Bucket `0` and bucket `1` accept a numeric id.
-
-```lua
-local ok = exports.sleepless_routing:setBucketOptions(bucket, options)
-```
-
-### Parameters [#parameters-9]
-
-| Parameter            | Type                                                           | Description                                 |
-| -------------------- | -------------------------------------------------------------- | ------------------------------------------- |
-| `bucket`             | `number \| string`                                             | Bucket id, or a name from `requestBucketId` |
-| `options.population` | `boolean?`                                                     | `SetRoutingBucketPopulationEnabled`         |
-| `options.lockdown`   | `'inactive' \| 'relaxed' \| 'strict' \| 'no_dummy' \| 'full'?` | `SetRoutingBucketEntityLockdownMode`        |
-
-### Returns [#returns-9]
-
-| Type      | Description                                                           |
-| --------- | --------------------------------------------------------------------- |
-| `boolean` | `true` when the bucket resolved and every supplied option was applied |
-
-### Example [#example-9]
-
-```lua
-exports.sleepless_routing:setBucketOptions('house_12', {
-    lockdown = 'strict',
-})
-```
-
-***
-
-## getPlayersInBucket [#getplayersinbucket]
-
-Returns the server ids of players whose live routing bucket matches. This reads `GetPlayerRoutingBucket`, so it includes players moved by another resource.
-
-```lua
-local playerIds = exports.sleepless_routing:getPlayersInBucket(bucket)
-```
-
-### Parameters [#parameters-10]
-
-| Parameter | Type               | Description                                 |
-| --------- | ------------------ | ------------------------------------------- |
-| `bucket`  | `number \| string` | Bucket id, or a name from `requestBucketId` |
-
-### Returns [#returns-10]
-
-| Type              | Description                                                                                           |
-| ----------------- | ----------------------------------------------------------------------------------------------------- |
-| `number[] \| nil` | Server ids. `{}` when the bucket is empty. `nil` when the name is not registered or the id is invalid |
-
-### Example [#example-10]
-
-```lua
-local playerIds = exports.sleepless_routing:getPlayersInBucket(('house_%s'):format(propertyId)) or {}
-
-for i = 1, #playerIds do
-    exports.sleepless_routing:routePlayerToGlobalBucket(playerIds[i])
-end
-```
-
-***
-
-## triggerClientEventForBucket [#triggerclienteventforbucket]
-
-Sends one client event to every player currently in the bucket. This wraps `lib.triggerClientEvent`, so the payload is packed once and delivered to each player in that bucket.
-
-The argument order matches `lib.triggerClientEvent`: event name, then the target, then the payload. The target is a bucket id or a registered name instead of a server id.
-
-```lua
-local sent = exports.sleepless_routing:triggerClientEventForBucket(eventName, bucket, ...)
-```
-
-### Parameters [#parameters-11]
-
-| Parameter   | Type               | Description                                 |
-| ----------- | ------------------ | ------------------------------------------- |
-| `eventName` | `string`           | Client event name                           |
-| `bucket`    | `number \| string` | Bucket id, or a name from `requestBucketId` |
-| `...`       | `any`              | Arguments forwarded to the client event     |
-
-### Returns [#returns-11]
-
-| Type      | Description                                                                                                                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `boolean` | `true` when the bucket resolved and the event was handed to `lib.triggerClientEvent`. An empty bucket still returns `true`. `false` when the event name is empty, the name is not registered, or the id is invalid |
-
-### Example [#example-11]
-
-```lua
-exports.sleepless_routing:triggerClientEventForBucket('myresource:client:houseUpdated', ('house_%s'):format(propertyId), furniture)
-```
-
-***
-
-## createCluster [#createcluster]
-
-Registers a cluster. A cluster is a name for a group of buckets. It does not create buckets and it does not move players.
-
-Calling it again with the same name leaves the existing group in place and returns `true`.
-
-```lua
-local created = exports.sleepless_routing:createCluster(name)
-```
-
-### Parameters [#parameters-12]
-
-| Parameter | Type     | Description          |
-| --------- | -------- | -------------------- |
-| `name`    | `string` | Non-empty cluster id |
-
-### Returns [#returns-12]
-
-| Type      | Description                                                                 |
-| --------- | --------------------------------------------------------------------------- |
-| `boolean` | `true` when the cluster exists after the call. `false` when `name` is empty |
-
-### Example [#example-12]
-
-```lua
-exports.sleepless_routing:createCluster('hotel')
-```
-
-***
-
-## addBucketToCluster [#addbuckettocluster]
-
-Adds one bucket to a cluster. Pass a bucket id or a registered name. The cluster stores the numeric id from that moment.
-
-The bucket must already resolve. A name that `requestBucketId` has not registered yet is rejected. Adding a bucket that is already in the cluster returns `true`. The same bucket can belong to more than one cluster.
-
-```lua
-local added = exports.sleepless_routing:addBucketToCluster(cluster, bucket)
-```
-
-### Parameters [#parameters-13]
-
-| Parameter | Type               | Description                                 |
-| --------- | ------------------ | ------------------------------------------- |
-| `cluster` | `string`           | Cluster id from `createCluster`             |
-| `bucket`  | `number \| string` | Bucket id, or a name from `requestBucketId` |
-
-### Returns [#returns-13]
-
-| Type      | Description                                                                                                                               |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `boolean` | `true` when the bucket is in the cluster afterward. `false` when the cluster is missing, the name is not registered, or the id is invalid |
-
-### Example [#example-13]
-
-```lua
-exports.sleepless_routing:requestBucketId('hotel_lobby', false)
-exports.sleepless_routing:requestBucketId('hotel_floor_2', false)
-exports.sleepless_routing:addBucketToCluster('hotel', 'hotel_lobby')
-exports.sleepless_routing:addBucketToCluster('hotel', 'hotel_floor_2')
-```
-
-***
-
-## removeBucketFromCluster [#removebucketfromcluster]
-
-Removes one bucket from a cluster. Pass the same kind of value you can pass to `getPlayersInBucket`: a bucket id or a name that is still registered.
-
-`removeBucketId` does not update clusters. Once that name is forgotten, remove the member with the numeric id.
-
-```lua
-local removed = exports.sleepless_routing:removeBucketFromCluster(cluster, bucket)
-```
-
-### Parameters [#parameters-14]
-
-| Parameter | Type               | Description                     |
-| --------- | ------------------ | ------------------------------- |
-| `cluster` | `string`           | Cluster id                      |
-| `bucket`  | `number \| string` | Bucket id, or a registered name |
-
-### Returns [#returns-14]
-
-| Type      | Description                                                  |
-| --------- | ------------------------------------------------------------ |
-| `boolean` | `true` when the bucket was in the cluster and is now removed |
-
-### Example [#example-14]
-
-```lua
-exports.sleepless_routing:removeBucketFromCluster('hotel', 'hotel_lobby')
-```
-
-***
-
-## getClusterBuckets [#getclusterbuckets]
-
-Returns the bucket ids in a cluster, in the order they were added.
-
-```lua
-local bucketIds = exports.sleepless_routing:getClusterBuckets(cluster)
-```
-
-### Parameters [#parameters-15]
-
-| Parameter | Type     | Description |
-| --------- | -------- | ----------- |
-| `cluster` | `string` | Cluster id  |
-
-### Returns [#returns-15]
-
-| Type              | Description                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------ |
-| `number[] \| nil` | Bucket ids. `{}` when the cluster is empty. `nil` when the cluster is not registered |
-
-### Example [#example-15]
-
-```lua
-local bucketIds = exports.sleepless_routing:getClusterBuckets('hotel') or {}
-```
-
-***
-
-## getPlayersInCluster [#getplayersincluster]
-
-Returns the server ids of players whose live routing bucket is one of the buckets in the cluster. This reads `GetPlayerRoutingBucket`, so it includes players moved by another resource. A player is listed once.
-
-```lua
-local playerIds = exports.sleepless_routing:getPlayersInCluster(cluster)
-```
-
-### Parameters [#parameters-16]
-
-| Parameter | Type     | Description |
-| --------- | -------- | ----------- |
-| `cluster` | `string` | Cluster id  |
-
-### Returns [#returns-16]
-
-| Type              | Description                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| `number[] \| nil` | Server ids. `{}` when nobody is in those buckets. `nil` when the cluster is not registered |
-
-### Example [#example-16]
-
-```lua
-local playerIds = exports.sleepless_routing:getPlayersInCluster('hotel') or {}
-
-for i = 1, #playerIds do
-    exports.sleepless_routing:routePlayerToGlobalBucket(playerIds[i])
-end
-```
-
-***
-
-## triggerClientEventForCluster [#triggerclienteventforcluster]
-
-Sends one client event to every player currently in any bucket in the cluster. This wraps `lib.triggerClientEvent`, so the payload is packed once.
-
-The argument order matches `lib.triggerClientEvent`: event name, then the target, then the payload. The target is the cluster id.
-
-```lua
-local sent = exports.sleepless_routing:triggerClientEventForCluster(eventName, cluster, ...)
-```
-
-### Parameters [#parameters-17]
-
-| Parameter   | Type     | Description                             |
-| ----------- | -------- | --------------------------------------- |
-| `eventName` | `string` | Client event name                       |
-| `cluster`   | `string` | Cluster id from `createCluster`         |
-| `...`       | `any`    | Arguments forwarded to the client event |
-
-### Returns [#returns-17]
-
-| Type      | Description                                                                                                                                                                                         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `boolean` | `true` when the cluster resolved and the event was handed to `lib.triggerClientEvent`. An empty cluster still returns `true`. `false` when the event name is empty or the cluster is not registered |
-
-### Example [#example-17]
-
-```lua
-exports.sleepless_routing:triggerClientEventForCluster('myresource:client:hotelAlert', 'hotel', message)
-```
-
-***
-
-## removeCluster [#removecluster]
-
-Forgets a cluster. Buckets stay registered, and players stay in those buckets.
-
-```lua
-local removed = exports.sleepless_routing:removeCluster(name)
-```
-
-### Parameters [#parameters-18]
-
-| Parameter | Type     | Description |
-| --------- | -------- | ----------- |
-| `name`    | `string` | Cluster id  |
-
-### Returns [#returns-18]
-
-| Type      | Description                            |
-| --------- | -------------------------------------- |
-| `boolean` | `true` when the cluster was registered |
-
-### Example [#example-18]
-
-```lua
-exports.sleepless_routing:removeCluster('hotel')
-```
-
-***
-
-## moveEntityToBucket [#moveentitytobucket]
-
-Moves one entity into a bucket. Pass a bucket id, or the name used with `requestBucketId`. Use `addPlayerToBucket` for players.
-
-```lua
-local ok = exports.sleepless_routing:moveEntityToBucket(entityId, bucket)
-```
-
-### Parameters [#parameters-19]
-
-| Parameter  | Type               | Description                     |
-| ---------- | ------------------ | ------------------------------- |
-| `entityId` | `number`           | Entity handle                   |
-| `bucket`   | `number \| string` | Bucket id, or a registered name |
-
-### Returns [#returns-19]
-
-| Type      | Description                                                                            |
-| --------- | -------------------------------------------------------------------------------------- |
-| `boolean` | `true` when the entity exists, the bucket resolved, and the entity ends in that bucket |
-
-### Example [#example-19]
-
-```lua
-local bucketId = exports.sleepless_routing:requestBucketId(('garage_%s'):format(propertyId), false)
-exports.sleepless_routing:moveEntityToBucket(vehicle, bucketId)
-```
-
-***
-
-## moveEntityToGlobalBucket [#moveentitytoglobalbucket]
-
-Moves one entity into bucket `0`. Use `addPlayerToBucket` for players.
-
-```lua
-local ok = exports.sleepless_routing:moveEntityToGlobalBucket(entityId)
-```
-
-### Parameters [#parameters-20]
-
-| Parameter  | Type     | Description   |
-| ---------- | -------- | ------------- |
-| `entityId` | `number` | Entity handle |
-
-### Returns [#returns-20]
-
-| Type      | Description                                          |
-| --------- | ---------------------------------------------------- |
-| `boolean` | `true` when the entity exists and ends in bucket `0` |
-
-### Example [#example-20]
-
-```lua
-exports.sleepless_routing:moveEntityToGlobalBucket(vehicle)
-```
 
 
 # Client Exports (/docs/waypoints/exports/Client)
@@ -10238,3 +9569,672 @@ local timers = exports.sleepless_waypoints:getTimersForPlayer(playerId)
 ```
 
 Returns the server timers tracked for that player, keyed by server id.
+
+
+# Server Exports (/docs/routing/exports/Server)
+
+
+
+All of these exports are server-side. Call them with `exports.sleepless_routing`.
+
+Bucket `0` is the global world. Bucket `1` is the hidden bucket. Named buckets start at `2`.
+
+***
+
+## getPlayerBucket [#getplayerbucket]
+
+Returns the replicated state and the live routing bucket for a player.
+
+```lua
+local state = exports.sleepless_routing:getPlayerBucket(playerId)
+```
+
+### Parameters [#parameters]
+
+| Parameter  | Type     | Description             |
+| ---------- | -------- | ----------------------- |
+| `playerId` | `number` | Server id of the player |
+
+### Returns [#returns]
+
+| Type                       | Description                         |
+| -------------------------- | ----------------------------------- |
+| `PlayerBucketState \| nil` | `nil` when the player is not online |
+
+### PlayerBucketState [#playerbucketstate]
+
+| Field           | Type            | Description                              |
+| --------------- | --------------- | ---------------------------------------- |
+| `currentBucket` | `number \| nil` | Replicated `currentBucket` state         |
+| `oldBucket`     | `number \| nil` | Replicated `oldBucket` state             |
+| `bucket`        | `number`        | Live value from `GetPlayerRoutingBucket` |
+
+`currentBucket` is the last bucket this resource published. `bucket` is the routing bucket the game is using right now.
+
+### Example [#example]
+
+```lua
+local state = exports.sleepless_routing:getPlayerBucket(source)
+if not state then return end
+
+print(state.currentBucket, state.oldBucket, state.bucket)
+```
+
+***
+
+## addPlayerToBucket [#addplayertobucket]
+
+Moves a player into a bucket. The vehicle they are sitting in moves with them, including the other players in that vehicle and any non-player peds in its seats. Objects attached to the ped move too.
+
+Replicates `oldBucket`, `currentBucket`, and `currentBucketName` on that player. `currentBucketName` is the registered name, or `nil` for buckets `0` and `1`.
+
+```lua
+local ok = exports.sleepless_routing:addPlayerToBucket(playerId, bucket, force)
+```
+
+### Parameters [#parameters-1]
+
+| Parameter  | Type       | Description                                                                                   |
+| ---------- | ---------- | --------------------------------------------------------------------------------------------- |
+| `playerId` | `number`   | Server id of the player                                                                       |
+| `bucket`   | `number`   | Target routing bucket. `0` is valid                                                           |
+| `force`    | `boolean?` | When `true`, apply the move even if the player is already in that bucket. Defaults to `false` |
+
+### Returns [#returns-1]
+
+| Type      | Description                                                 |
+| --------- | ----------------------------------------------------------- |
+| `boolean` | `true` when the player is in the requested bucket afterward |
+
+Pass `true` for `force` when the caller needs attached entities moved again, or when the replicated state may be stale.
+
+### Example [#example-1]
+
+```lua
+local bucketId = exports.sleepless_routing:requestBucketId('apartment_4b', false)
+if not bucketId then return end
+
+exports.sleepless_routing:addPlayerToBucket(source, bucketId, true)
+```
+
+***
+
+## routePlayerToHiddenBucket [#routeplayertohiddenbucket]
+
+Moves a player into bucket `1`. Population in that bucket is disabled for the life of the resource.
+
+```lua
+local ok = exports.sleepless_routing:routePlayerToHiddenBucket(playerId)
+```
+
+### Parameters [#parameters-2]
+
+| Parameter  | Type     | Description             |
+| ---------- | -------- | ----------------------- |
+| `playerId` | `number` | Server id of the player |
+
+### Returns [#returns-2]
+
+| Type      | Description                                    |
+| --------- | ---------------------------------------------- |
+| `boolean` | `true` when the player is in the hidden bucket |
+
+### Example [#example-2]
+
+```lua
+exports.sleepless_routing:routePlayerToHiddenBucket(source)
+```
+
+***
+
+## routePlayerToGlobalBucket [#routeplayertoglobalbucket]
+
+Moves a player into bucket `0`, the shared world.
+
+```lua
+local ok = exports.sleepless_routing:routePlayerToGlobalBucket(playerId)
+```
+
+### Parameters [#parameters-3]
+
+| Parameter  | Type     | Description             |
+| ---------- | -------- | ----------------------- |
+| `playerId` | `number` | Server id of the player |
+
+### Returns [#returns-3]
+
+| Type      | Description                                    |
+| --------- | ---------------------------------------------- |
+| `boolean` | `true` when the player is in the global bucket |
+
+### Example [#example-3]
+
+```lua
+RegisterNetEvent('myresource:leftInterior', function()
+    exports.sleepless_routing:routePlayerToGlobalBucket(source)
+end)
+```
+
+***
+
+## createBucketId [#createbucketid]
+
+Registers a new named bucket. If the name already exists, the existing id is returned and the population and lockdown arguments are ignored.
+
+Population and lockdown apply only on the first create. An omitted population value defaults to `false`. An omitted lockdown leaves FiveM's default, `inactive`.
+
+```lua
+local bucketId = exports.sleepless_routing:createBucketId(name, population, lockdown)
+```
+
+### Parameters [#parameters-4]
+
+| Parameter    | Type                                                           | Description                                                                         |
+| ------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `name`       | `string`                                                       | Non-empty bucket name                                                               |
+| `population` | `boolean?`                                                     | `SetRoutingBucketPopulationEnabled` for the new bucket. Defaults to `false`         |
+| `lockdown`   | `'inactive' \| 'relaxed' \| 'strict' \| 'no_dummy' \| 'full'?` | `SetRoutingBucketEntityLockdownMode`. An unknown string makes the call return `nil` |
+
+`strict` blocks client-created entities. Leave lockdown unset when a script inside the instance spawns networked entities from the client.
+
+### Returns [#returns-4]
+
+| Type            | Description                                                                |
+| --------------- | -------------------------------------------------------------------------- |
+| `number \| nil` | Bucket id, or `nil` when `name` is empty or `lockdown` is not a known mode |
+
+### Example [#example-4]
+
+```lua
+local quiet = exports.sleepless_routing:createBucketId('intro', false, 'strict')
+local city = exports.sleepless_routing:createBucketId('public_event', true)
+```
+
+***
+
+## requestBucketId [#requestbucketid]
+
+Returns the id for a name. Creates the bucket when the name is not registered yet.
+
+```lua
+local bucketId = exports.sleepless_routing:requestBucketId(name, population, lockdown)
+```
+
+### Parameters [#parameters-5]
+
+| Parameter    | Type                                                           | Description                                                                                |
+| ------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `name`       | `string`                                                       | Non-empty bucket name                                                                      |
+| `population` | `boolean?`                                                     | Used only when this call creates the bucket. Defaults to `false`                           |
+| `lockdown`   | `'inactive' \| 'relaxed' \| 'strict' \| 'no_dummy' \| 'full'?` | Used only when this call creates the bucket. An unknown string makes the call return `nil` |
+
+### Returns [#returns-5]
+
+| Type            | Description                                                                |
+| --------------- | -------------------------------------------------------------------------- |
+| `number \| nil` | Bucket id, or `nil` when `name` is empty or `lockdown` is not a known mode |
+
+### Example [#example-5]
+
+```lua
+local bucketId = exports.sleepless_routing:requestBucketId(('house_%s'):format(propertyId), false)
+exports.sleepless_routing:addPlayerToBucket(source, bucketId, true)
+```
+
+***
+
+## getBucketId [#getbucketid]
+
+Looks up a name and returns its id when that name is already registered.
+
+```lua
+local bucketId = exports.sleepless_routing:getBucketId(name)
+```
+
+### Parameters [#parameters-6]
+
+| Parameter | Type     | Description |
+| --------- | -------- | ----------- |
+| `name`    | `string` | Bucket name |
+
+### Returns [#returns-6]
+
+| Type            | Description                                         |
+| --------------- | --------------------------------------------------- |
+| `number \| nil` | Bucket id, or `nil` when the name is not registered |
+
+### Example [#example-6]
+
+```lua
+local bucketId = exports.sleepless_routing:getBucketId('house_12')
+if not bucketId then return end
+```
+
+***
+
+## getBucketName [#getbucketname]
+
+Looks up the name for a bucket id. Buckets `0` and `1` are unnamed.
+
+```lua
+local name = exports.sleepless_routing:getBucketName(bucketId)
+```
+
+### Parameters [#parameters-7]
+
+| Parameter  | Type     | Description       |
+| ---------- | -------- | ----------------- |
+| `bucketId` | `number` | Routing bucket id |
+
+### Returns [#returns-7]
+
+| Type            | Description               |
+| --------------- | ------------------------- |
+| `string \| nil` | Registered name, or `nil` |
+
+### Example [#example-7]
+
+```lua
+local state = exports.sleepless_routing:getPlayerBucket(source)
+local name = state and exports.sleepless_routing:getBucketName(state.bucket)
+```
+
+***
+
+## removeBucketId [#removebucketid]
+
+Forgets a registered name. The numeric bucket is not deleted, and players still inside it stay there. Their `currentBucketName` state is cleared.
+
+A later `requestBucketId` with the same name allocates a new id.
+
+```lua
+local removed = exports.sleepless_routing:removeBucketId(name)
+```
+
+### Parameters [#parameters-8]
+
+| Parameter | Type     | Description |
+| --------- | -------- | ----------- |
+| `name`    | `string` | Bucket name |
+
+### Returns [#returns-8]
+
+| Type      | Description                         |
+| --------- | ----------------------------------- |
+| `boolean` | `true` when the name was registered |
+
+### Example [#example-8]
+
+```lua
+exports.sleepless_routing:routePlayerToGlobalBucket(source)
+exports.sleepless_routing:removeBucketId(('house_%s'):format(propertyId))
+```
+
+***
+
+## setBucketOptions [#setbucketoptions]
+
+Changes population, lockdown, or both on a bucket that already exists. Pass a bucket id or a registered name. Bucket `0` and bucket `1` accept a numeric id.
+
+```lua
+local ok = exports.sleepless_routing:setBucketOptions(bucket, options)
+```
+
+### Parameters [#parameters-9]
+
+| Parameter            | Type                                                           | Description                                 |
+| -------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| `bucket`             | `number \| string`                                             | Bucket id, or a name from `requestBucketId` |
+| `options.population` | `boolean?`                                                     | `SetRoutingBucketPopulationEnabled`         |
+| `options.lockdown`   | `'inactive' \| 'relaxed' \| 'strict' \| 'no_dummy' \| 'full'?` | `SetRoutingBucketEntityLockdownMode`        |
+
+### Returns [#returns-9]
+
+| Type      | Description                                                           |
+| --------- | --------------------------------------------------------------------- |
+| `boolean` | `true` when the bucket resolved and every supplied option was applied |
+
+### Example [#example-9]
+
+```lua
+exports.sleepless_routing:setBucketOptions('house_12', {
+    lockdown = 'strict',
+})
+```
+
+***
+
+## getPlayersInBucket [#getplayersinbucket]
+
+Returns the server ids of players whose live routing bucket matches. This reads `GetPlayerRoutingBucket`, so it includes players moved by another resource.
+
+```lua
+local playerIds = exports.sleepless_routing:getPlayersInBucket(bucket)
+```
+
+### Parameters [#parameters-10]
+
+| Parameter | Type               | Description                                 |
+| --------- | ------------------ | ------------------------------------------- |
+| `bucket`  | `number \| string` | Bucket id, or a name from `requestBucketId` |
+
+### Returns [#returns-10]
+
+| Type              | Description                                                                                           |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `number[] \| nil` | Server ids. `{}` when the bucket is empty. `nil` when the name is not registered or the id is invalid |
+
+### Example [#example-10]
+
+```lua
+local playerIds = exports.sleepless_routing:getPlayersInBucket(('house_%s'):format(propertyId)) or {}
+
+for i = 1, #playerIds do
+    exports.sleepless_routing:routePlayerToGlobalBucket(playerIds[i])
+end
+```
+
+***
+
+## triggerClientEventForBucket [#triggerclienteventforbucket]
+
+Sends one client event to every player currently in the bucket. This wraps `lib.triggerClientEvent`, so the payload is packed once and delivered to each player in that bucket.
+
+The argument order matches `lib.triggerClientEvent`: event name, then the target, then the payload. The target is a bucket id or a registered name instead of a server id.
+
+```lua
+local sent = exports.sleepless_routing:triggerClientEventForBucket(eventName, bucket, ...)
+```
+
+### Parameters [#parameters-11]
+
+| Parameter   | Type               | Description                                 |
+| ----------- | ------------------ | ------------------------------------------- |
+| `eventName` | `string`           | Client event name                           |
+| `bucket`    | `number \| string` | Bucket id, or a name from `requestBucketId` |
+| `...`       | `any`              | Arguments forwarded to the client event     |
+
+### Returns [#returns-11]
+
+| Type      | Description                                                                                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `boolean` | `true` when the bucket resolved and the event was handed to `lib.triggerClientEvent`. An empty bucket still returns `true`. `false` when the event name is empty, the name is not registered, or the id is invalid |
+
+### Example [#example-11]
+
+```lua
+exports.sleepless_routing:triggerClientEventForBucket('myresource:client:houseUpdated', ('house_%s'):format(propertyId), furniture)
+```
+
+***
+
+## createCluster [#createcluster]
+
+Registers a cluster. A cluster is a name for a group of buckets. It does not create buckets and it does not move players.
+
+Calling it again with the same name leaves the existing group in place and returns `true`.
+
+```lua
+local created = exports.sleepless_routing:createCluster(name)
+```
+
+### Parameters [#parameters-12]
+
+| Parameter | Type     | Description          |
+| --------- | -------- | -------------------- |
+| `name`    | `string` | Non-empty cluster id |
+
+### Returns [#returns-12]
+
+| Type      | Description                                                                 |
+| --------- | --------------------------------------------------------------------------- |
+| `boolean` | `true` when the cluster exists after the call. `false` when `name` is empty |
+
+### Example [#example-12]
+
+```lua
+exports.sleepless_routing:createCluster('hotel')
+```
+
+***
+
+## addBucketToCluster [#addbuckettocluster]
+
+Adds one bucket to a cluster. Pass a bucket id or a registered name. The cluster stores the numeric id from that moment.
+
+The bucket must already resolve. A name that `requestBucketId` has not registered yet is rejected. Adding a bucket that is already in the cluster returns `true`. The same bucket can belong to more than one cluster.
+
+```lua
+local added = exports.sleepless_routing:addBucketToCluster(cluster, bucket)
+```
+
+### Parameters [#parameters-13]
+
+| Parameter | Type               | Description                                 |
+| --------- | ------------------ | ------------------------------------------- |
+| `cluster` | `string`           | Cluster id from `createCluster`             |
+| `bucket`  | `number \| string` | Bucket id, or a name from `requestBucketId` |
+
+### Returns [#returns-13]
+
+| Type      | Description                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `boolean` | `true` when the bucket is in the cluster afterward. `false` when the cluster is missing, the name is not registered, or the id is invalid |
+
+### Example [#example-13]
+
+```lua
+exports.sleepless_routing:requestBucketId('hotel_lobby', false)
+exports.sleepless_routing:requestBucketId('hotel_floor_2', false)
+exports.sleepless_routing:addBucketToCluster('hotel', 'hotel_lobby')
+exports.sleepless_routing:addBucketToCluster('hotel', 'hotel_floor_2')
+```
+
+***
+
+## removeBucketFromCluster [#removebucketfromcluster]
+
+Removes one bucket from a cluster. Pass the same kind of value you can pass to `getPlayersInBucket`: a bucket id or a name that is still registered.
+
+`removeBucketId` does not update clusters. Once that name is forgotten, remove the member with the numeric id.
+
+```lua
+local removed = exports.sleepless_routing:removeBucketFromCluster(cluster, bucket)
+```
+
+### Parameters [#parameters-14]
+
+| Parameter | Type               | Description                     |
+| --------- | ------------------ | ------------------------------- |
+| `cluster` | `string`           | Cluster id                      |
+| `bucket`  | `number \| string` | Bucket id, or a registered name |
+
+### Returns [#returns-14]
+
+| Type      | Description                                                  |
+| --------- | ------------------------------------------------------------ |
+| `boolean` | `true` when the bucket was in the cluster and is now removed |
+
+### Example [#example-14]
+
+```lua
+exports.sleepless_routing:removeBucketFromCluster('hotel', 'hotel_lobby')
+```
+
+***
+
+## getClusterBuckets [#getclusterbuckets]
+
+Returns the bucket ids in a cluster, in the order they were added.
+
+```lua
+local bucketIds = exports.sleepless_routing:getClusterBuckets(cluster)
+```
+
+### Parameters [#parameters-15]
+
+| Parameter | Type     | Description |
+| --------- | -------- | ----------- |
+| `cluster` | `string` | Cluster id  |
+
+### Returns [#returns-15]
+
+| Type              | Description                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `number[] \| nil` | Bucket ids. `{}` when the cluster is empty. `nil` when the cluster is not registered |
+
+### Example [#example-15]
+
+```lua
+local bucketIds = exports.sleepless_routing:getClusterBuckets('hotel') or {}
+```
+
+***
+
+## getPlayersInCluster [#getplayersincluster]
+
+Returns the server ids of players whose live routing bucket is one of the buckets in the cluster. This reads `GetPlayerRoutingBucket`, so it includes players moved by another resource. A player is listed once.
+
+```lua
+local playerIds = exports.sleepless_routing:getPlayersInCluster(cluster)
+```
+
+### Parameters [#parameters-16]
+
+| Parameter | Type     | Description |
+| --------- | -------- | ----------- |
+| `cluster` | `string` | Cluster id  |
+
+### Returns [#returns-16]
+
+| Type              | Description                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `number[] \| nil` | Server ids. `{}` when nobody is in those buckets. `nil` when the cluster is not registered |
+
+### Example [#example-16]
+
+```lua
+local playerIds = exports.sleepless_routing:getPlayersInCluster('hotel') or {}
+
+for i = 1, #playerIds do
+    exports.sleepless_routing:routePlayerToGlobalBucket(playerIds[i])
+end
+```
+
+***
+
+## triggerClientEventForCluster [#triggerclienteventforcluster]
+
+Sends one client event to every player currently in any bucket in the cluster. This wraps `lib.triggerClientEvent`, so the payload is packed once.
+
+The argument order matches `lib.triggerClientEvent`: event name, then the target, then the payload. The target is the cluster id.
+
+```lua
+local sent = exports.sleepless_routing:triggerClientEventForCluster(eventName, cluster, ...)
+```
+
+### Parameters [#parameters-17]
+
+| Parameter   | Type     | Description                             |
+| ----------- | -------- | --------------------------------------- |
+| `eventName` | `string` | Client event name                       |
+| `cluster`   | `string` | Cluster id from `createCluster`         |
+| `...`       | `any`    | Arguments forwarded to the client event |
+
+### Returns [#returns-17]
+
+| Type      | Description                                                                                                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boolean` | `true` when the cluster resolved and the event was handed to `lib.triggerClientEvent`. An empty cluster still returns `true`. `false` when the event name is empty or the cluster is not registered |
+
+### Example [#example-17]
+
+```lua
+exports.sleepless_routing:triggerClientEventForCluster('myresource:client:hotelAlert', 'hotel', message)
+```
+
+***
+
+## removeCluster [#removecluster]
+
+Forgets a cluster. Buckets stay registered, and players stay in those buckets.
+
+```lua
+local removed = exports.sleepless_routing:removeCluster(name)
+```
+
+### Parameters [#parameters-18]
+
+| Parameter | Type     | Description |
+| --------- | -------- | ----------- |
+| `name`    | `string` | Cluster id  |
+
+### Returns [#returns-18]
+
+| Type      | Description                            |
+| --------- | -------------------------------------- |
+| `boolean` | `true` when the cluster was registered |
+
+### Example [#example-18]
+
+```lua
+exports.sleepless_routing:removeCluster('hotel')
+```
+
+***
+
+## moveEntityToBucket [#moveentitytobucket]
+
+Moves one entity into a bucket. Pass a bucket id, or the name used with `requestBucketId`. Use `addPlayerToBucket` for players.
+
+```lua
+local ok = exports.sleepless_routing:moveEntityToBucket(entityId, bucket)
+```
+
+### Parameters [#parameters-19]
+
+| Parameter  | Type               | Description                     |
+| ---------- | ------------------ | ------------------------------- |
+| `entityId` | `number`           | Entity handle                   |
+| `bucket`   | `number \| string` | Bucket id, or a registered name |
+
+### Returns [#returns-19]
+
+| Type      | Description                                                                            |
+| --------- | -------------------------------------------------------------------------------------- |
+| `boolean` | `true` when the entity exists, the bucket resolved, and the entity ends in that bucket |
+
+### Example [#example-19]
+
+```lua
+local bucketId = exports.sleepless_routing:requestBucketId(('garage_%s'):format(propertyId), false)
+exports.sleepless_routing:moveEntityToBucket(vehicle, bucketId)
+```
+
+***
+
+## moveEntityToGlobalBucket [#moveentitytoglobalbucket]
+
+Moves one entity into bucket `0`. Use `addPlayerToBucket` for players.
+
+```lua
+local ok = exports.sleepless_routing:moveEntityToGlobalBucket(entityId)
+```
+
+### Parameters [#parameters-20]
+
+| Parameter  | Type     | Description   |
+| ---------- | -------- | ------------- |
+| `entityId` | `number` | Entity handle |
+
+### Returns [#returns-20]
+
+| Type      | Description                                          |
+| --------- | ---------------------------------------------------- |
+| `boolean` | `true` when the entity exists and ends in bucket `0` |
+
+### Example [#example-20]
+
+```lua
+exports.sleepless_routing:moveEntityToGlobalBucket(vehicle)
+```
