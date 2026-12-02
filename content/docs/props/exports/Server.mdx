@@ -4,7 +4,7 @@ title: "Server Exports"
 
 Call these with `exports.sleepless_props`. The invoking resource owns the runtime props it registers. Stopping that resource deletes them.
 
-Props spawn for players streaming the cell in the prop's routing bucket. The default bucket is 0. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
+Props spawn for players streaming the cell in the prop's routing bucket. The default bucket is 0. Each client creates a local object, so players in other buckets do not see it. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
 
 ---
 
@@ -33,7 +33,7 @@ Passing an `id` that this resource already registered replaces that prop. Fields
 | `id` | `string?` | Stable id. One is generated when omitted. Reuse it to replace this resource's prop |
 | `type` | `string?` | Defaults to `static` |
 | `isFrozen` | `boolean?` | Defaults to `true` |
-| `bucket` | `number \| string?` | Routing bucket id, or a `sleepless_routing` name. Defaults to `0`. The name must already be registered |
+| `bucket` | `number \| string?` | Routing bucket id, or a `sleepless_routing` name. Defaults to `0`. A number does not need `sleepless_routing`. A name requires it to be started, and the name must already be registered |
 | `metadata` | `table?` | Replicated with the prop |
 | `options` | `table?` | Replicated option table. Functions are dropped |
 | `interactType` | `string?` | Client export used for `options`. Defaults to `sleepless_interact` |
