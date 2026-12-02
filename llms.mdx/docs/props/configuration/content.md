@@ -28,4 +28,4 @@ return config
 
 `/newprop` is restricted to the `adminAce` principal. Place, move, and delete require the command permission ox\_lib grants that principal, and the server console cannot run the command. Move and delete are ox\_target options on saved props. Those options are added for players who pass the check when the resource starts.
 
-Saved props are written to `placed_props`. The table is created on start. The creator column stores a character id from the running framework. With no character id, it stores `license2`, then `license`, then a `player:` id for that server id.
+Saved props are written to `placed_props`. The table is created on start. Existing tables gain a `bucket` column, and rows that predate it stay in bucket 0. `/newprop` stores the placer's current routing bucket. The creator column stores a character id from the running framework. With no character id, it stores `license2`, then `license`, then a `player:` id for that server id.

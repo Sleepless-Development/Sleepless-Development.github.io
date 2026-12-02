@@ -9,15 +9,15 @@ Persistent world props, streamed with sleepless\_grid. Other resources can regis
 <ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_props" />
 
 <Callout type="info">
-  Saved props and server-registered runtime props stream in routing bucket 0, the global world.
+  Saved props and server-registered runtime props stream in the routing bucket they were given. Leave `bucket` out to use bucket 0, the global world. `/newprop` saves the bucket you are standing in.
 </Callout>
 
 ## Features [#features]
 
-* **Saved props** stored in `placed_props`, created on resource start
-* **Grid streaming** so a client only spawns props in the cells it is streaming
-* **Admin editor** on `/newprop` for placing, moving, and deleting saved props
-* **Server runtime props** synced to players streaming that cell in routing bucket 0
+* **Saved props** stored in `placed_props`, including the routing bucket, created on resource start
+* **Grid streaming** so a client only spawns props in the cells it is streaming, and only for its current routing bucket
+* **Admin editor** on `/newprop` for placing, moving, and deleting saved props. Placement uses your current routing bucket
+* **Server runtime props** synced to players streaming that cell in the prop's routing bucket
 * **Client runtime props** with spawn callbacks and interact options on that client, in the routing bucket that client is streaming
 
 ## Dependencies [#dependencies]
@@ -70,7 +70,10 @@ local id = exports.sleepless_props:register({
     model = 'prop_box_wood02a_pu',
     pos = vec3(0.0, 0.0, 72.0),
     rot = vec3(0.0, 0.0, 0.0),
+    bucket = 'hotel_lobby',
 })
 ```
 
-`/newprop` opens the editor for players allowed by `config.adminAce` (default `group.admin`).
+`bucket` is a routing bucket id, or a name from [sleepless\_routing](/docs/routing). Leave it out for bucket 0. An unknown name returns nil. Players only spawn the prop while they are streaming that cell in that bucket.
+
+`/newprop` opens the editor for players allowed by `config.adminAce` (default `group.admin`). The prop is saved in your current routing bucket.
