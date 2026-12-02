@@ -21,7 +21,7 @@ A spatial grid other resources use to load and unload nearby world content. Play
 * [ox\_lib](https://github.com/communityox/ox_lib) (required)
 * [sleepless\_routing](https://github.com/Sleepless-Development/sleepless_routing) (optional, for bucket names)
 
-A framework bridge loads for Qbox, QBCore, ox\_core, or ESX. Qbox is preferred when more than one is started, then QBCore, ox\_core, and ESX.
+A framework bridge loads for Qbox, QBCore, ox\_core, or ESX.
 
 ## Installation [#installation]
 
