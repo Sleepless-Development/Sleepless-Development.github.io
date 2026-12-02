@@ -28,7 +28,7 @@ Persistent world props, streamed with sleepless\_grid. Other resources can regis
 * [object\_gizmo](https://github.com/DemiAutomatic/object_gizmo) (editor placement)
 * [ox\_target](https://github.com/communityox/ox_target) or [sleepless\_interact](https://github.com/Sleepless-Development/sleepless_interact) (editor move and delete)
 
-A framework bridge stores the creator id for Qbox, QBCore, ox\_core, or ESX. Qbox is preferred when more than one is started, then QBCore, ox\_core, and ESX. With no framework character id, the creator falls back to `license2`, then `license`, then a `player:` id for that server id.
+A framework bridge stores the creator id for Qbox, QBCore, ox\_core, or ESX. With no framework character id, the creator falls back to `license2`, then `license`, then a `player:` id for that server id.
 
 ## Installation [#installation]
 

@@ -5,6 +5,560 @@
 Welcome to Sleepless! This is the official documentation for resources developed by the Sleepless dev team.
 
 
+# Configuration (/docs/gizmo/configuration)
+
+
+
+The configuration file is `config.lua` in the resource root. These values are the defaults for every `useGizmo` call. A single call can override them. See [Call Options](/docs/gizmo/options).
+
+`Config.debug` registers `/testGizmo`. Leave it `false` on a live server. The command lets any player spawn a prop.
+
+## Editor [#editor]
+
+```lua
+Config.camera = 'orbit'
+Config.mode = 'translate'
+Config.space = 'world'
+Config.pivot = 'center'
+Config.gizmoSize = 0.5
+Config.enableScale = false
+```
+
+| Option        | Type                                     | Default       | Description                                                                                                                                                                        |
+| ------------- | ---------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `camera`      | `'gameplay'` \| `'orbit'`                | `'orbit'`     | `orbit` takes a scripted camera. Drag empty space to orbit, and scroll to zoom. `gameplay` keeps the player camera. `G` releases the cursor so they can look.                      |
+| `mode`        | `'translate'` \| `'rotate'` \| `'scale'` | `'translate'` | Mode when the gizmo opens. `scale` is ignored unless `enableScale` is true.                                                                                                        |
+| `space`       | `'world'` \| `'local'`                   | `'world'`     | `world` aligns the handles to the world. `local` aligns them to the entity.                                                                                                        |
+| `pivot`       | `'origin'` \| `'center'`                 | `'center'`    | `center` uses the model bounding box and rotates around that point. `origin` sits on the entity position scripts already save. The returned `position` is still the entity origin. |
+| `gizmoSize`   | `number`                                 | `0.5`         | Screen-space size of the handles.                                                                                                                                                  |
+| `enableScale` | `boolean`                                | `false`       | Shows scale mode on `S`. Scale does not affect collisions and resets once physics run.                                                                                             |
+
+## Camera Orbit [#camera-orbit]
+
+Used only when the camera mode is `orbit`.
+
+```lua
+Config.orbit = {
+    minRadius = 1.5,
+    maxRadius = 25.0,
+    zoomStep = 0.75,
+    sensitivity = 0.005,
+    blend = 250,
+}
+```
+
+| Option        | Type     | Default | Description                                                |
+| ------------- | -------- | ------- | ---------------------------------------------------------- |
+| `minRadius`   | `number` | `1.5`   | Closest the orbit camera can sit, in metres.               |
+| `maxRadius`   | `number` | `25.0`  | Farthest the orbit camera can sit, in metres.              |
+| `zoomStep`    | `number` | `0.75`  | Metres added or removed per scroll step.                   |
+| `sensitivity` | `number` | `0.005` | Mouse drag sensitivity.                                    |
+| `blend`       | `number` | `250`   | Milliseconds to blend into and out of the scripted camera. |
+
+## Highlight [#highlight]
+
+Objects get an outline. Peds are faded with `pedAlpha`. `SetEntityDrawOutline` is not used on a ped.
+
+```lua
+Config.outlineColor = { r = 255, g = 255, b = 255, a = 255 }
+Config.outlineShader = 0
+Config.pedAlpha = 200
+```
+
+| Option          | Type             | Default | Description                                      |
+| --------------- | ---------------- | ------- | ------------------------------------------------ |
+| `outlineColor`  | `{ r, g, b, a }` | white   | Outline colour. Each channel is `0` to `255`.    |
+| `outlineShader` | `number`         | `0`     | `0` is a hard edge. `1` is a softer filled edge. |
+| `pedAlpha`      | `number`         | `200`   | Ped alpha while the gizmo is open. `0` to `255`. |
+
+## Movement Limits And Physics [#movement-limits-and-physics]
+
+```lua
+Config.freezeEntity = true
+Config.freezePlayer = false
+Config.disableCollision = false
+Config.playerCanMove = false
+Config.requestControl = true
+```
+
+| Option             | Type      | Default | Description                                                                   |
+| ------------------ | --------- | ------- | ----------------------------------------------------------------------------- |
+| `freezeEntity`     | `boolean` | `true`  | Freeze the entity while editing, then restore the freeze state it had before. |
+| `freezePlayer`     | `boolean` | `false` | Freeze the player ped for the edit.                                           |
+| `disableCollision` | `boolean` | `false` | Turn entity collision off for the edit, then turn it back on.                 |
+| `playerCanMove`    | `boolean` | `false` | When `false`, movement controls are blocked so `W` does not walk.             |
+| `requestControl`   | `boolean` | `true`  | Request network control before editing a networked entity.                    |
+
+`distanceLimit` and `bounds` are per call. They are not config keys. See [Call Options](/docs/gizmo/options#bounds).
+
+## Controls [#controls]
+
+```lua
+Config.enableCancel = true
+Config.snapToGround = true
+Config.enableSnapToggle = true
+Config.enableCopy = true
+Config.snapEnabled = false
+Config.translationSnap = 0.25
+Config.rotationSnap = 15
+Config.scaleSnap = 0.1
+```
+
+| Option             | Type      | Default | Description                                                              |
+| ------------------ | --------- | ------- | ------------------------------------------------------------------------ |
+| `enableCancel`     | `boolean` | `true`  | `Esc` restores the entity to the transform it had when the gizmo opened. |
+| `snapToGround`     | `boolean` | `true`  | Show the ground-snap control.                                            |
+| `enableSnapToggle` | `boolean` | `true`  | Show the snap toggle.                                                    |
+| `enableCopy`       | `boolean` | `true`  | Show the copy control. Copies `vec3` position and `vec3` rotation.       |
+| `snapEnabled`      | `boolean` | `false` | Start with snap already on.                                              |
+| `translationSnap`  | `number`  | `0.25`  | Snap step in metres while snap is on.                                    |
+| `rotationSnap`     | `number`  | `15`    | Snap step in degrees while snap is on.                                   |
+| `scaleSnap`        | `number`  | `0.1`   | Scale snap step while snap is on.                                        |
+
+## HUD [#hud]
+
+When `sleepless_prompts` is started and `prompts` is not `false`, the controls use a prompt strip. Otherwise they use ox\_lib text UI, which also prints the live position and rotation when `showCoords` is true.
+
+```lua
+Config.prompts = true
+Config.promptPosition = 'bottom-center'
+Config.promptLayout = 'row'
+Config.textUiPosition = 'right-center'
+Config.showCoords = true
+```
+
+| Option           | Type                  | Default           | Description                                                                                   |
+| ---------------- | --------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| `prompts`        | `boolean`             | `true`            | Use sleepless\_prompts when that resource is started. `false` always uses text UI.            |
+| `promptPosition` | `string`              | `'bottom-center'` | Prompt slot. See [Prompts](/docs/prompts).                                                    |
+| `promptLayout`   | `'row'` \| `'column'` | `'row'`           | Prompt layout.                                                                                |
+| `textUiPosition` | `string`              | `'right-center'`  | ox\_lib text UI position when prompts are not showing.                                        |
+| `showCoords`     | `boolean`             | `true`            | Include position and rotation in the text UI. The prompt strip does not repeat these numbers. |
+
+## Debug [#debug]
+
+```lua
+Config.debug = false
+```
+
+| Option  | Type      | Default | Description                                                 |
+| ------- | --------- | ------- | ----------------------------------------------------------- |
+| `debug` | `boolean` | `false` | Register `/testGizmo`. Do not enable this on a live server. |
+
+
+# Object Gizmo (/docs/gizmo)
+
+
+
+
+
+A drop-in 3D gizmo for moving, rotating, and optionally scaling entities. `exports.object_gizmo:useGizmo(entity)` blocks until the player finishes and returns `handle`, `position`, and `rotation`.
+
+<ResourceLinks repo="https://github.com/DemiAutomatic/object_gizmo" />
+
+<Callout type="info">
+  Keep the resource folder named `object_gizmo`. Existing scripts that call `exports.object_gizmo:useGizmo` keep working. `cancelled` and `confirmed` are extra result fields and are safe to ignore.
+</Callout>
+
+## Features [#features]
+
+* Translate, rotate, and optional scale handles drawn with Three.js
+* Gameplay camera, or a scripted orbit camera, chosen per call
+* World or local space
+* Handles on the entity origin, or on the model bounds center
+* Snap to ground, grid snap, and copy the transform to the clipboard
+* Distance limit and an ox\_lib zone bounds limit
+* Control strip uses [sleepless\_prompts](/docs/prompts) when that resource is running, and ox\_lib text UI otherwise
+* Outline on objects, and a fade on peds
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+* [sleepless\_prompts](/docs/prompts) (optional)
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/DemiAutomatic/object_gizmo/releases) or clone the repository. The gizmo UI is the built `web/dist` folder. You do not need to build it unless you change `web/src`.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `object_gizmo` folder in your server's resources directory.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`, after `ox_lib`:
+
+    ```bash
+    ensure ox_lib
+    ensure object_gizmo
+    ```
+
+    Start `sleepless_prompts` as well if you want the prompt strip. It is not a dependency.
+  </div>
+
+  <div className="fd-step">
+    ### Configure the Resource [#configure-the-resource-step]
+
+    Edit `config.lua` for the defaults every call inherits. See [Configuration](/docs/gizmo/configuration). Pass a table to `useGizmo` when one placement needs different settings. See [Call Options](/docs/gizmo/options).
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity)
+
+if result.confirmed then
+    print(result.position, result.rotation)
+end
+```
+
+A number as the second argument is a distance limit, in metres, measured from the entity origin when the gizmo opened:
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity, 2.5)
+```
+
+Switch the camera for a single call without changing `config.lua`:
+
+```lua
+exports.object_gizmo:useGizmo(entity, { camera = 'gameplay' })
+exports.object_gizmo:useGizmo(entity, { camera = 'orbit' })
+```
+
+## Controls [#controls]
+
+Players can rebind these under Settings, Key Bindings, FiveM.
+
+| Key      | Action                                             |
+| -------- | -------------------------------------------------- |
+| W        | Translate                                          |
+| R        | Rotate                                             |
+| S        | Scale, when scale is enabled for that call         |
+| Q        | World / local                                      |
+| Left Alt | Snap to ground                                     |
+| G        | Release the cursor so the gameplay camera can look |
+| X        | Toggle snap                                        |
+| C        | Copy the transform                                 |
+| Enter    | Finish                                             |
+| Esc      | Cancel and restore                                 |
+
+G is not used while the camera mode is `orbit`. Drag empty space to orbit, and scroll to zoom.
+
+Enter from the chat command that opened the gizmo is ignored. Press Enter again after the gizmo is open to finish.
+
+## Test Command [#test-command]
+
+`/testGizmo` is registered only when `Config.debug` is `true`. Leave that off on a live server. The command spawns a prop, or a ped, in front of the player.
+
+```lua
+/testGizmo
+/testGizmo prop_bench_01a
+/testGizmo ped
+/testGizmo ped a_f_y_business_01
+/testGizmo orbit
+/testGizmo orbit ped
+/testGizmo gameplay prop_barrier_work05
+```
+
+## Locales [#locales]
+
+Set the language with the `ox:locale` convar, for example `setr ox:locale "de"`.
+
+Available: `cs`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `pt-br`, `ru`, `sv`, `tr`.
+
+## Support [#support]
+
+If you need help or have questions:
+
+* [Discord](https://discord.gg/A2bDPbfgNP)
+* [GitHub Issues](https://github.com/DemiAutomatic/object_gizmo/issues)
+
+
+# Call Options (/docs/gizmo/options)
+
+
+
+Pass a table as the second argument of `useGizmo` to override [config.lua](/docs/gizmo/configuration) for that edit only. Omitted keys keep the config value.
+
+A number is shorthand for `distanceLimit`:
+
+```lua
+exports.object_gizmo:useGizmo(entity, 2.5)
+```
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    camera = 'orbit',
+    pivot = 'center',
+    enableScale = true,
+    distanceLimit = 4.0,
+})
+```
+
+## Editor [#editor]
+
+| Option            | Type                                     | Description                                                                 |
+| ----------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `camera`          | `'gameplay'` \| `'orbit'`                | Camera for this edit.                                                       |
+| `mode`            | `'translate'` \| `'rotate'` \| `'scale'` | Starting mode.                                                              |
+| `space`           | `'world'` \| `'local'`                   | `relative` is accepted and treated as `local`.                              |
+| `pivot`           | `'origin'` \| `'center'`                 | Where the handles sit. The returned position is always the entity origin.   |
+| `enableScale`     | `boolean`                                | Allow scale mode on this call.                                              |
+| `enableRotate`    | `boolean`                                | Allow rotate mode. Default `true`.                                          |
+| `enableTranslate` | `boolean`                                | Allow translate mode. Default `true`.                                       |
+| `gizmoSize`       | `number`                                 | Handle size.                                                                |
+| `axes`            | `{ x, y, z }`                            | GTA axes. `z = false` hides the vertical handle. Missing axes stay visible. |
+
+## Orbit [#orbit]
+
+`orbit` is merged over `Config.orbit`. Set only the fields this call should change.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    camera = 'orbit',
+    orbit = {
+        minRadius = 2.0,
+        maxRadius = 8.0,
+        zoomStep = 0.5,
+    },
+})
+```
+
+| Field         | Type     | Description                         |
+| ------------- | -------- | ----------------------------------- |
+| `minRadius`   | `number` | Closest orbit distance, in metres.  |
+| `maxRadius`   | `number` | Farthest orbit distance, in metres. |
+| `zoomStep`    | `number` | Scroll step, in metres.             |
+| `sensitivity` | `number` | Drag sensitivity.                   |
+| `blend`       | `number` | Camera blend, in milliseconds.      |
+
+## Bounds [#bounds]
+
+`bounds` keeps the entity origin inside a volume. The check is that zone's `contains`, so a rotated box and a poly thickness behave the same as they do elsewhere in ox\_lib.
+
+Pass a zone you already created:
+
+```lua
+local room = lib.zones.box({
+    coords = vec3(100.0, 200.0, 30.0),
+    size = vec3(4.0, 4.0, 3.0),
+    rotation = 45,
+})
+
+exports.object_gizmo:useGizmo(entity, {
+    bounds = room,
+})
+```
+
+Or pass a definition. It uses the same fields as `lib.zones.box`, `lib.zones.sphere`, or `lib.zones.poly`, plus `type`. The temporary zone is removed when the gizmo closes. A zone you created yourself is left in place.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    bounds = {
+        type = 'sphere',
+        coords = GetEntityCoords(entity),
+        radius = 3.0,
+        debug = true,
+    },
+})
+```
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    bounds = {
+        type = 'poly',
+        points = {
+            vec3(100.0, 200.0, 30.0),
+            vec3(104.0, 200.0, 30.0),
+            vec3(104.0, 204.0, 30.0),
+            vec3(100.0, 204.0, 30.0),
+        },
+        thickness = 4.0,
+    },
+})
+```
+
+`debug = true` on a definition draws the zone for the edit.
+
+If the entity starts outside the zone, and the zone center is inside, the entity is pulled to the edge when the gizmo opens. Dragging past the edge stops on it. The prompt shows the limit. `distanceLimit` still applies, and the entity has to satisfy both.
+
+<Callout type="info">
+  Bounds constrain the entity origin, which is the `position` you get back. With `pivot = 'center'`, the handles can stop before the zone edge by the distance from the origin to the model center.
+</Callout>
+
+## Distance [#distance]
+
+| Option          | Type      | Description                                                                               |
+| --------------- | --------- | ----------------------------------------------------------------------------------------- |
+| `distanceLimit` | `number`  | Max metres from `origin`. `0` or omitting it disables the limit.                          |
+| `origin`        | `vector3` | Point the distance is measured from. Default is the entity position when the gizmo opens. |
+
+## Highlight And Physics [#highlight-and-physics]
+
+| Option             | Type             | Description                                                  |
+| ------------------ | ---------------- | ------------------------------------------------------------ |
+| `outline`          | `boolean`        | Draw the outline. Default `true`. Peds fade instead.         |
+| `outlineColor`     | `{ r, g, b, a }` | Outline colour for this call.                                |
+| `outlineShader`    | `number`         | `0` hard edge, `1` softer edge.                              |
+| `pedAlpha`         | `number`         | Ped alpha while editing.                                     |
+| `freezeEntity`     | `boolean`        | Freeze the entity, then restore the previous freeze state.   |
+| `freezePlayer`     | `boolean`        | Freeze the player ped.                                       |
+| `disableCollision` | `boolean`        | Disable entity collision for the edit, then turn it back on. |
+| `playerCanMove`    | `boolean`        | Allow the player to walk while the gizmo is open.            |
+| `requestControl`   | `boolean`        | Request network control of a networked entity.               |
+
+## Controls And HUD [#controls-and-hud]
+
+| Option             | Type                  | Description                                                                      |
+| ------------------ | --------------------- | -------------------------------------------------------------------------------- |
+| `enableCancel`     | `boolean`             | `Esc` cancels and can restore the entity.                                        |
+| `restoreOnCancel`  | `boolean`             | Put the entity back when the edit is cancelled. Default `true`.                  |
+| `snapToGround`     | `boolean`             | Show ground snap.                                                                |
+| `enableSnapToggle` | `boolean`             | Show the snap toggle.                                                            |
+| `snap`             | `boolean`             | Start with snap on. Matches `Config.snapEnabled`.                                |
+| `translationSnap`  | `number`              | Metres while snap is on.                                                         |
+| `rotationSnap`     | `number`              | Degrees while snap is on.                                                        |
+| `scaleSnap`        | `number`              | Scale step while snap is on.                                                     |
+| `enableCopy`       | `boolean`             | Show the copy control.                                                           |
+| `prompts`          | `boolean`             | Use sleepless\_prompts for this call when it is started. `false` forces text UI. |
+| `promptPosition`   | `string`              | Prompt slot for this call.                                                       |
+| `promptLayout`     | `'row'` \| `'column'` | Prompt layout for this call.                                                     |
+| `textUiPosition`   | `string`              | Text UI position for this call.                                                  |
+| `showCoords`       | `boolean`             | Print position and rotation in the text UI.                                      |
+
+## onChange [#onchange]
+
+Called while the entity is moving. `confirmed` is `false` until the player finishes. Errors in the callback are caught and do not close the gizmo.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    onChange = function(update)
+        print(update.position)
+    end,
+})
+```
+
+
+# Configuration (/docs/grid/configuration)
+
+
+
+Shared settings live in `config.lua` at the resource root. The file returns the table.
+
+```lua
+local config = {
+    versionCheck = true,
+    cellSize = 100,
+    bufferSize = 1,
+    checkInterval = 500,
+    debug = false,
+    dynamicBuffer = {
+        enabled = true,
+        speedThreshold = 60,
+        restoreThreshold = 45,
+    },
+}
+
+return config
+```
+
+| Option                           | Type      | Default | Description                                                                  |
+| -------------------------------- | --------- | ------- | ---------------------------------------------------------------------------- |
+| `versionCheck`                   | `boolean` | `true`  | Check GitHub for a newer release on start                                    |
+| `cellSize`                       | `number`  | `100`   | Cell width and height in meters                                              |
+| `bufferSize`                     | `number`  | `1`     | Extra rings of cells to stream around the player                             |
+| `checkInterval`                  | `number`  | `500`   | Milliseconds between movement checks. The server never polls faster than 250 |
+| `debug`                          | `boolean` | `false` | Print cell enter and leave lines                                             |
+| `dynamicBuffer.enabled`          | `boolean` | `true`  | Shrink the streamed buffer while the player is moving fast                   |
+| `dynamicBuffer.speedThreshold`   | `number`  | `60`    | Miles per hour where streaming shrinks to the current cell                   |
+| `dynamicBuffer.restoreThreshold` | `number`  | `45`    | Miles per hour where the full buffer returns                                 |
+
+`restoreThreshold` must stay below `speedThreshold`. When it does not, the resource uses 15 mph under the shrink speed.
+
+`debug` only enables those log lines. There is no test command.
+
+
+# Sleepless Grid (/docs/grid)
+
+
+
+
+
+A spatial grid other resources use to load and unload nearby world content. Players stream the cell they are standing in, plus a buffer around it.
+
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_grid" />
+
+## Features [#features]
+
+* **Cells** built from world X and Y. The default cell is 100 meters
+* **Streaming** of the current cell and the surrounding buffer
+* **Speed hysteresis** that shrinks streaming to the current cell while the player is moving fast
+* **Routing buckets** so occupancy and streaming stay inside the bucket the player is in
+* **Optional bucket names** when `sleepless_routing` is running
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+* [sleepless\_routing](https://github.com/Sleepless-Development/sleepless_routing) (optional, for bucket names)
+
+A framework bridge loads for Qbox, QBCore, ox\_core, or ESX. Qbox is preferred when more than one is started, then QBCore, ox\_core, and ESX.
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/Sleepless-Development/sleepless_grid/releases) from GitHub.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `sleepless_grid` folder in your server's resources directory. Keep the folder name so `exports.sleepless_grid` resolves.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`, before resources that subscribe to cells:
+
+    ```bash
+    ensure ox_lib
+    ensure sleepless_grid
+    ```
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+```lua
+exports.sleepless_grid:RegisterCellHandler(function(cellId, bucket)
+    lib.print.info('entered', cellId, bucket)
+end, function(cellId, bucket)
+    lib.print.info('left', cellId, bucket)
+end)
+```
+
+On the server, the same export receives the player id first.
+
+```lua
+local players = exports.sleepless_grid:getPlayersFromCell(coords)
+exports.sleepless_grid:triggerClientEventForCell(coords, 'myresource:client:cellUpdated', payload)
+```
+
+`getPlayersFromCell` lists players standing in the cell. `getSubscribersFromCell` lists players streaming it. Pass a bucket id, or a `sleepless_routing` bucket name, when the cell is not in the global world.
+
+
 # Configuration (/docs/crafting/configuration)
 
 
@@ -1082,176 +1636,395 @@ To add a new station type:
 ```
 
 
-# Configuration (/docs/gizmo/configuration)
+# Back Items (/docs/inventoryaddons/back-items)
 
 
 
-The configuration file is `config.lua` in the resource root. These values are the defaults for every `useGizmo` call. A single call can override them. See [Call Options](/docs/gizmo/options).
+Attach items to player models with customizable bone positions and rotations. Supports weapons, backpacks, and custom items with priority-based slot management.
 
-`Config.debug` registers `/testGizmo`. Leave it `false` on a live server. The command lets any player spawn a prop.
+You can find the configuration in `backitems/config.lua`.
 
-## Editor [#editor]
+## Configuration Overview [#configuration-overview]
 
-```lua
-Config.camera = 'orbit'
-Config.mode = 'translate'
-Config.space = 'world'
-Config.pivot = 'center'
-Config.gizmoSize = 0.5
-Config.enableScale = false
-```
+The Back Items module has two main configuration sections:
 
-| Option        | Type                                     | Default       | Description                                                                                                                                                                        |
-| ------------- | ---------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `camera`      | `'gameplay'` \| `'orbit'`                | `'orbit'`     | `orbit` takes a scripted camera. Drag empty space to orbit, and scroll to zoom. `gameplay` keeps the player camera. `G` releases the cursor so they can look.                      |
-| `mode`        | `'translate'` \| `'rotate'` \| `'scale'` | `'translate'` | Mode when the gizmo opens. `scale` is ignored unless `enableScale` is true.                                                                                                        |
-| `space`       | `'world'` \| `'local'`                   | `'world'`     | `world` aligns the handles to the world. `local` aligns them to the entity.                                                                                                        |
-| `pivot`       | `'origin'` \| `'center'`                 | `'center'`    | `center` uses the model bounding box and rotates around that point. `origin` sits on the entity position scripts already save. The returned `position` is still the entity origin. |
-| `gizmoSize`   | `number`                                 | `0.5`         | Screen-space size of the handles.                                                                                                                                                  |
-| `enableScale` | `boolean`                                | `false`       | Shows scale mode on `S`. Scale does not affect collisions and resets once physics run.                                                                                             |
+1. **Default Slots** (`Config.defaultSlots`) — Defines available attachment slots with bone positions and rotations
+2. **Back Items** (`Config.BackItems`) — Defines which items can be attached and how they display
 
-## Camera Orbit [#camera-orbit]
+***
 
-Used only when the camera mode is `orbit`.
+## Default Slots [#default-slots]
+
+Default slots define the available positions for item attachment, each linked to a specific bone, position, and rotation.
 
 ```lua
-Config.orbit = {
-    minRadius = 1.5,
-    maxRadius = 25.0,
-    zoomStep = 0.75,
-    sensitivity = 0.005,
-    blend = 250,
+Config.defaultSlots = {
+    ['back'] = {
+        { bone = 24818, pos = vec3(0.09, -0.16, 0.12), rot = vec3(0.0, 180.0, 0.0) },
+        -- Add more slots to allow multiple items on the back
+    }
 }
 ```
 
-| Option        | Type     | Default | Description                                                |
-| ------------- | -------- | ------- | ---------------------------------------------------------- |
-| `minRadius`   | `number` | `1.5`   | Closest the orbit camera can sit, in metres.               |
-| `maxRadius`   | `number` | `25.0`  | Farthest the orbit camera can sit, in metres.              |
-| `zoomStep`    | `number` | `0.75`  | Metres added or removed per scroll step.                   |
-| `sensitivity` | `number` | `0.005` | Mouse drag sensitivity.                                    |
-| `blend`       | `number` | `250`   | Milliseconds to blend into and out of the scripted camera. |
+### Slot Properties [#slot-properties]
 
-## Highlight [#highlight]
-
-Objects get an outline. Peds are faded with `pedAlpha`. `SetEntityDrawOutline` is not used on a ped.
-
-```lua
-Config.outlineColor = { r = 255, g = 255, b = 255, a = 255 }
-Config.outlineShader = 0
-Config.pedAlpha = 200
-```
-
-| Option          | Type             | Default | Description                                      |
-| --------------- | ---------------- | ------- | ------------------------------------------------ |
-| `outlineColor`  | `{ r, g, b, a }` | white   | Outline colour. Each channel is `0` to `255`.    |
-| `outlineShader` | `number`         | `0`     | `0` is a hard edge. `1` is a softer filled edge. |
-| `pedAlpha`      | `number`         | `200`   | Ped alpha while the gizmo is open. `0` to `255`. |
-
-## Movement Limits And Physics [#movement-limits-and-physics]
-
-```lua
-Config.freezeEntity = true
-Config.freezePlayer = false
-Config.disableCollision = false
-Config.playerCanMove = false
-Config.requestControl = true
-```
-
-| Option             | Type      | Default | Description                                                                   |
-| ------------------ | --------- | ------- | ----------------------------------------------------------------------------- |
-| `freezeEntity`     | `boolean` | `true`  | Freeze the entity while editing, then restore the freeze state it had before. |
-| `freezePlayer`     | `boolean` | `false` | Freeze the player ped for the edit.                                           |
-| `disableCollision` | `boolean` | `false` | Turn entity collision off for the edit, then turn it back on.                 |
-| `playerCanMove`    | `boolean` | `false` | When `false`, movement controls are blocked so `W` does not walk.             |
-| `requestControl`   | `boolean` | `true`  | Request network control before editing a networked entity.                    |
-
-`distanceLimit` and `bounds` are per call. They are not config keys. See [Call Options](/docs/gizmo/options#bounds).
-
-## Controls [#controls]
-
-```lua
-Config.enableCancel = true
-Config.snapToGround = true
-Config.enableSnapToggle = true
-Config.enableCopy = true
-Config.snapEnabled = false
-Config.translationSnap = 0.25
-Config.rotationSnap = 15
-Config.scaleSnap = 0.1
-```
-
-| Option             | Type      | Default | Description                                                              |
-| ------------------ | --------- | ------- | ------------------------------------------------------------------------ |
-| `enableCancel`     | `boolean` | `true`  | `Esc` restores the entity to the transform it had when the gizmo opened. |
-| `snapToGround`     | `boolean` | `true`  | Show the ground-snap control.                                            |
-| `enableSnapToggle` | `boolean` | `true`  | Show the snap toggle.                                                    |
-| `enableCopy`       | `boolean` | `true`  | Show the copy control. Copies `vec3` position and `vec3` rotation.       |
-| `snapEnabled`      | `boolean` | `false` | Start with snap already on.                                              |
-| `translationSnap`  | `number`  | `0.25`  | Snap step in metres while snap is on.                                    |
-| `rotationSnap`     | `number`  | `15`    | Snap step in degrees while snap is on.                                   |
-| `scaleSnap`        | `number`  | `0.1`   | Scale snap step while snap is on.                                        |
-
-## HUD [#hud]
-
-When `sleepless_prompts` is started and `prompts` is not `false`, the controls use a prompt strip. Otherwise they use ox\_lib text UI, which also prints the live position and rotation when `showCoords` is true.
-
-```lua
-Config.prompts = true
-Config.promptPosition = 'bottom-center'
-Config.promptLayout = 'row'
-Config.textUiPosition = 'right-center'
-Config.showCoords = true
-```
-
-| Option           | Type                  | Default           | Description                                                                                   |
-| ---------------- | --------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
-| `prompts`        | `boolean`             | `true`            | Use sleepless\_prompts when that resource is started. `false` always uses text UI.            |
-| `promptPosition` | `string`              | `'bottom-center'` | Prompt slot. See [Prompts](/docs/prompts).                                                    |
-| `promptLayout`   | `'row'` \| `'column'` | `'row'`           | Prompt layout.                                                                                |
-| `textUiPosition` | `string`              | `'right-center'`  | ox\_lib text UI position when prompts are not showing.                                        |
-| `showCoords`     | `boolean`             | `true`            | Include position and rotation in the text UI. The prompt strip does not repeat these numbers. |
-
-## Debug [#debug]
-
-```lua
-Config.debug = false
-```
-
-| Option  | Type      | Default | Description                                                 |
-| ------- | --------- | ------- | ----------------------------------------------------------- |
-| `debug` | `boolean` | `false` | Register `/testGizmo`. Do not enable this on a live server. |
-
-
-# Object Gizmo (/docs/gizmo)
-
-
-
-
-
-A drop-in 3D gizmo for moving, rotating, and optionally scaling entities. `exports.object_gizmo:useGizmo(entity)` blocks until the player finishes and returns `handle`, `position`, and `rotation`.
-
-<ResourceLinks repo="https://github.com/DemiAutomatic/object_gizmo" />
+| Property | Type     | Description                            |
+| -------- | -------- | -------------------------------------- |
+| `bone`   | `number` | The bone ID where the slot is attached |
+| `pos`    | `vec3`   | Position offset relative to the bone   |
+| `rot`    | `vec3`   | Rotation offset relative to the bone   |
 
 <Callout type="info">
-  Keep the resource folder named `object_gizmo`. Existing scripts that call `exports.object_gizmo:useGizmo` keep working. `cancelled` and `confirmed` are extra result fields and are safe to ignore.
+  Each slot group (e.g., `'back'`) can contain multiple slots, allowing multiple items to be displayed simultaneously based on priority.
 </Callout>
+
+***
+
+## Back Items [#back-items]
+
+Back items define which inventory items can be attached to the player model and how they are displayed. The **index** for each entry should match the **item name** in your inventory system.
+
+```lua
+Config.BackItems = {
+    ['WEAPON_CARBINERIFLE'] = {
+        prio = 3,
+        group = 'back',
+    },
+}
+```
+
+### BackItem Properties [#backitem-properties]
+
+| Property       | Type      | Required | Description                                                  |
+| -------------- | --------- | -------- | ------------------------------------------------------------ |
+| `prio`         | `number`  | Yes      | Display priority of the item (lower = higher priority)       |
+| `group`        | `string`  | No       | Slot group for the item (defaults to `'back'`)               |
+| `model`        | `number`  | No       | Model hash for non-weapon items or alternative weapon models |
+| `customPos`    | `table`   | No       | Custom position override (see below)                         |
+| `ignoreLimits` | `boolean` | No       | When `true`, the item attaches regardless of available slots |
+
+### Custom Position Properties [#custom-position-properties]
+
+| Property | Type     | Required | Description                   |
+| -------- | -------- | -------- | ----------------------------- |
+| `bone`   | `number` | No\*     | Bone ID for custom attachment |
+| `pos`    | `vec3`   | No\*     | Custom position offset        |
+| `rot`    | `vec3`   | No\*     | Custom rotation offset        |
+
+<Callout type="warn">
+  When using `ignoreLimits = true`, a complete `customPos` with `bone`, `pos`, and `rot` is **required**.
+</Callout>
+
+***
+
+## Examples [#examples]
+
+### Normal Weapon Back Item [#normal-weapon-back-item]
+
+Standard weapon that uses the default slot group and positioning:
+
+```lua
+Config.BackItems = {
+    ['WEAPON_CARBINERIFLE'] = {
+        prio = 3,
+        group = 'back',
+    },
+}
+```
+
+### Non-Weapon Back Item [#non-weapon-back-item]
+
+Non-weapon items require a `model` property since they don't have an inherent weapon model:
+
+```lua
+Config.BackItems = {
+    ['cone'] = {
+        prio = 3,
+        model = `prop_roadcone02a`,
+        group = 'back',
+    },
+}
+```
+
+### Weapon with Alternative Model [#weapon-with-alternative-model]
+
+Use a custom model instead of the default weapon model:
+
+```lua
+Config.BackItems = {
+    ['katana'] = {
+        prio = 3,
+        model = `sheathed_katana`,
+        group = 'back',
+    },
+}
+```
+
+### Weapon with Custom Position [#weapon-with-custom-position]
+
+Override the default slot position with partial custom offsets:
+
+```lua
+Config.BackItems = {
+    ['WEAPON_BAT'] = {
+        prio = 3,
+        group = 'back',
+        customPos = {
+            pos = { x = 0.4, y = -0.15 },
+            rot = { y = 270.0 },
+        },
+    },
+}
+```
+
+### Item with `ignoreLimits` [#item-with-ignorelimits]
+
+Items with `ignoreLimits` will **always** equip when in the inventory, regardless of available slots. A complete `customPos` is required.
+
+This example places a cone on the player's head:
+
+```lua
+Config.BackItems = {
+    ['cone'] = {
+        ignoreLimits = true,
+        model = `prop_roadcone02a`,
+        customPos = {
+            bone = 12844,
+            pos = vec3(0.06, 0.0, 0.0),
+            rot = vec3(0.0, 90.0, 0.0),
+        },
+    },
+}
+```
+
+<Callout type="info">
+  Items with `ignoreLimits` don't use a slot group or priority — they bypass the slot system entirely.
+</Callout>
+
+***
+
+## Customization Tips [#customization-tips]
+
+* Ensure correct bone IDs, positions, and rotations for desired item placements
+* Use `ignoreLimits` only with a complete `customPos` (bone, pos, and rot)
+* The `model` field is **required** for non-weapon items or when using an alternative weapon model
+* Lower `prio` values take precedence when multiple items compete for the same slot
+
+
+# Drag Craft (/docs/inventoryaddons/drag-craft)
+
+
+
+A simple crafting system using inventory drag-and-drop hooks. Players craft items by dragging one item onto another in their inventory. Works with ox\_inventory and sleepless\_inventory.
+
+## Configuration [#configuration]
+
+Recipes are defined in `dragcraft/config.lua`. Each recipe key is a pair of item names separated by a space — these are the two items the player drags onto each other.
+
+### Recipe Properties [#recipe-properties]
+
+| Property   | Type     | Required | Description                                                        |
+| ---------- | -------- | -------- | ------------------------------------------------------------------ |
+| `duration` | `number` | Yes      | Duration in milliseconds for the craft to complete                 |
+| `client`   | `table`  | No       | Client-side callbacks (`before` and `after`)                       |
+| `server`   | `table`  | No       | Server-side callbacks (`before`, `after`, and optional `metadata`) |
+| `costs`    | `table`  | Yes      | Items required and whether they are consumed                       |
+| `result`   | `table`  | Yes      | Array of resulting items from the craft                            |
+
+### Cost Properties [#cost-properties]
+
+Each entry in the `costs` table is keyed by item name:
+
+| Property | Type      | Description                                                                                                       |
+| -------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| `need`   | `number`  | Quantity required in the dragged slot. If between `0.0` and `1.0`, removes that percentage of durability instead. |
+| `remove` | `boolean` | Whether the item should be removed/consumed upon completion                                                       |
+
+<Callout type="info">
+  A `need` value of `0.1` with `remove = true` removes 10% durability per craft, allowing up to 10 uses before the item breaks.
+</Callout>
+
+<Callout type="warn">
+  Ingredient counts are checked against the **dragged slots**, not the player's total item count. The items are also removed from those slots on success.
+</Callout>
+
+### Result Properties [#result-properties]
+
+Each entry in the `result` array:
+
+| Property | Type     | Required | Description                                          |
+| -------- | -------- | -------- | ---------------------------------------------------- |
+| `name`   | `string` | Yes      | Item name to give the player                         |
+| `amount` | `number` | No       | Fixed quantity to give (use this **or** `min`/`max`) |
+| `min`    | `number` | No       | Minimum random quantity                              |
+| `max`    | `number` | No       | Maximum random quantity                              |
+
+### Callback Functions [#callback-functions]
+
+The `client` table supports `before` and `after`. The `server` table supports `before`, `after`, and `metadata`:
+
+| Callback                                 | Context         | Description                                                                                                    |
+| ---------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `before(recipeData)`                     | Client / Server | Runs before crafting starts. Return `false` to cancel the craft. Returning `true` or `nil` continues normally. |
+| `after(recipeData)`                      | Client / Server | Runs after crafting completes successfully.                                                                    |
+| `metadata(resultName, fromSlot, toSlot)` | Server          | Optional. Return a metadata table applied to that result item.                                                 |
+
+<Callout type="warn">
+  The `recipeData` parameter passed to `before` / `after` contains all the properties defined for that specific recipe.
+</Callout>
+
+### Complete Example [#complete-example]
+
+```lua
+RECIPES = {
+    ['garbage scrapmetal'] = {
+        duration = 2000,
+        client = {
+            before = function(recipeData)
+                -- Client logic before crafting
+                -- Return false to cancel the craft
+            end,
+            after = function(recipeData)
+                -- Client logic after successfully crafting
+            end,
+        },
+        server = {
+            before = function(recipeData)
+                -- Server logic before crafting
+                -- Return false to cancel the craft
+            end,
+            after = function(recipeData)
+                -- Server logic after successfully crafting
+            end,
+            metadata = function(resultName, fromSlot, toSlot)
+                -- Optional metadata for the resulting item
+                -- return { quality = 100 }
+            end,
+        },
+        costs = {
+            ['garbage'] = { need = 1, remove = true },
+            ['scrapmetal'] = { need = 0.1, remove = true },
+        },
+        result = {
+            { name = 'lockpick', amount = 1 },
+        },
+    },
+}
+```
+
+## Exports [#exports]
+
+### addRecipe [#addrecipe]
+
+Register a recipe externally from another resource.
+
+Craftable recipes (&#x2A;*`costs`*&#x2A;, &#x2A;*`result`*&#x2A;, &#x2A;*`duration`**, and server callbacks) must be registered on the **server**. The client export only stores client callbacks and cannot create a working craft.
+
+```lua
+-- server
+local success = exports.sleepless_inventory_addons:addRecipe(key, data, target?)
+
+-- client (callbacks only)
+exports.sleepless_inventory_addons:addRecipe(key, data)
+```
+
+#### Server Parameters [#server-parameters]
+
+| Parameter | Type      | Description                                                                           |
+| --------- | --------- | ------------------------------------------------------------------------------------- |
+| `key`     | `string`  | The recipe key — two item names separated by a space (e.g., `'garbage scrapmetal'`)   |
+| `data`    | `table`   | The recipe data. Must include `costs` and `result`                                    |
+| `target`  | `number?` | Optional player id to sync the recipe UI to. Omit (or pass `nil`) to sync all players |
+
+#### Server Returns [#server-returns]
+
+| Type      | Description                         |
+| --------- | ----------------------------------- |
+| `boolean` | `true` if the recipe was registered |
+
+#### Client Parameters [#client-parameters]
+
+| Parameter | Type     | Description                                                       |
+| --------- | -------- | ----------------------------------------------------------------- |
+| `key`     | `string` | The same recipe key used on the server                            |
+| `data`    | `table`  | Client-side data. Only `client` callbacks are used from this call |
+
+<Callout type="error">
+  A client-only `addRecipe` call does **not** register the recipe on the server. Players will not be able to craft it unless the same key is also registered from a server resource.
+</Callout>
+
+<Callout type="warn">
+  Callbacks only work in the context you register them. A client-side call can only register `client` callbacks, and a server-side call can only register `server` callbacks. Functions cannot be sent over the network.
+</Callout>
+
+<Tabs items="['Server', 'Client']">
+  <Tab value="Server">
+    ```lua
+    local success = exports.sleepless_inventory_addons:addRecipe('garbage scrapmetal', {
+        duration = 2000,
+        server = {
+            before = function(recipeData)
+                -- Server logic before crafting
+                -- Return false to cancel
+            end,
+            after = function(recipeData)
+                -- Server logic after crafting
+            end,
+            metadata = function(resultName, fromSlot, toSlot)
+                -- Optional metadata for the resulting item
+            end,
+        },
+        costs = {
+            ['garbage'] = { need = 1, remove = true },
+            ['scrapmetal'] = { need = 0.1, remove = true },
+        },
+        result = {
+            { name = 'lockpick', amount = 1 },
+        },
+    })
+    ```
+  </Tab>
+
+  <Tab value="Client">
+    ```lua
+    -- Only registers client callbacks. The craftable recipe must already
+    -- exist in config or be registered from the server export.
+    exports.sleepless_inventory_addons:addRecipe('garbage scrapmetal', {
+        client = {
+            before = function(recipeData)
+                -- Client logic before crafting
+                -- Return false to cancel
+            end,
+            after = function(recipeData)
+                -- Client logic after crafting
+            end,
+        },
+    })
+    ```
+  </Tab>
+</Tabs>
+
+
+# Sleepless Inventory Addons (/docs/inventoryaddons)
+
+
+
+
+
+Addon modules for ox\_inventory and sleepless\_inventory. Back items, drag crafting, and item carrying can be used independently or together.
+
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_inventory_addons" />
 
 ## Features [#features]
 
-* Translate, rotate, and optional scale handles drawn with Three.js
-* Gameplay camera, or a scripted orbit camera, chosen per call
-* World or local space
-* Handles on the entity origin, or on the model bounds center
-* Snap to ground, grid snap, and copy the transform to the clipboard
-* Distance limit and an ox\_lib zone bounds limit
-* Control strip uses [sleepless\_prompts](/docs/prompts) when that resource is running, and ox\_lib text UI otherwise
-* Outline on objects, and a fade on peds
+* 🎒 **Back Items** - Attach items to player models with customizable bone positions and rotations
+* 🔨 **Drag Craft** - Simple crafting system using inventory drag-and-drop mechanics
+* 📦 **Item Carry** - Automatic item carrying with animations and prop attachments
 
 ## Dependencies [#dependencies]
 
-* [ox\_lib](https://github.com/communityox/ox_lib) (required)
-* [sleepless\_prompts](/docs/prompts) (optional)
+* [ox\_lib](https://github.com/overextended/ox_lib) (required)
+* [ox\_inventory](https://github.com/overextended/ox_inventory) or [sleepless\_inventory](/docs/inventory)
 
 ## Installation [#installation]
 
@@ -1259,381 +2032,209 @@ A drop-in 3D gizmo for moving, rotating, and optionally scaling entities. `expor
   <div className="fd-step">
     ### Download the Resource [#download-the-resource-step]
 
-    Download a [release](https://github.com/DemiAutomatic/object_gizmo/releases) or clone the repository. The gizmo UI is the built `web/dist` folder. You do not need to build it unless you change `web/src`.
+    Download a [release](https://github.com/Sleepless-Development/sleepless_inventory_addons/releases) or clone the repository:
+
+    ```bash
+    git clone https://github.com/Sleepless-Development/sleepless_inventory_addons.git
+    ```
   </div>
 
   <div className="fd-step">
     ### Add to Server [#add-to-server-step]
 
-    Place the `object_gizmo` folder in your server's resources directory.
+    Place the `sleepless_inventory_addons` folder in your server's resources directory.
   </div>
 
   <div className="fd-step">
     ### Configure Your Server [#configure-your-server-step]
 
-    Add the following to your `server.cfg`, after `ox_lib`:
+    Add one of the following to your `server.cfg`. sleepless\_inventory provides ox\_inventory, so this resource starts with either inventory. Do not start both.
 
     ```bash
     ensure ox_lib
-    ensure object_gizmo
+    ensure ox_inventory
+    ensure sleepless_inventory_addons
     ```
 
-    Start `sleepless_prompts` as well if you want the prompt strip. It is not a dependency.
+    ```bash
+    ensure ox_lib
+    ensure sleepless_inventory
+    ensure sleepless_inventory_addons
+    ```
   </div>
 
   <div className="fd-step">
-    ### Configure the Resource [#configure-the-resource-step]
+    ### Configure Addons [#configure-addons-step]
 
-    Edit `config.lua` for the defaults every call inherits. See [Configuration](/docs/gizmo/configuration). Pass a table to `useGizmo` when one placement needs different settings. See [Call Options](/docs/gizmo/options).
+    Each addon has its own configuration file in its respective subfolder. See the individual addon pages for details:
+
+    * [Back Items](/docs/inventoryaddons/back-items) — `backitems/config.lua`
+    * [Drag Craft](/docs/inventoryaddons/drag-craft) — `dragcraft/config.lua`
+    * [Item Carry](/docs/inventoryaddons/item-carry) — `itemcarry/config.lua`
   </div>
 </div>
 
-## Quick Start [#quick-start]
+## Addons Overview [#addons-overview]
 
-```lua
-local result = exports.object_gizmo:useGizmo(entity)
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Back Items [#back-items-step]
 
-if result.confirmed then
-    print(result.position, result.rotation)
-end
-```
+    Configure item attachments to player models with bone-specific positioning. Supports weapons, backpacks, and custom items with priority-based slot management. Items visually display on the player's back (or other bones) when in their inventory.
+  </div>
 
-A number as the second argument is a distance limit, in metres, measured from the entity origin when the gizmo opened:
+  <div className="fd-step">
+    ### Drag Craft [#drag-craft-step]
 
-```lua
-local result = exports.object_gizmo:useGizmo(entity, 2.5)
-```
+    Create crafting recipes that work with the inventory drag-and-drop system. Drag one item onto another to trigger a craft. Supports multi-item recipes, durability costs, and client/server-side callbacks for custom logic.
+  </div>
 
-Switch the camera for a single call without changing `config.lua`:
+  <div className="fd-step">
+    ### Item Carry [#item-carry-step]
 
-```lua
-exports.object_gizmo:useGizmo(entity, { camera = 'gameplay' })
-exports.object_gizmo:useGizmo(entity, { camera = 'orbit' })
-```
+    Automatically attach props and play animations when players receive specific items. Includes options for vehicle blocking and walk-only mode for realistic item carrying behavior.
 
-## Controls [#controls]
-
-Players can rebind these under Settings, Key Bindings, FiveM.
-
-| Key      | Action                                             |
-| -------- | -------------------------------------------------- |
-| W        | Translate                                          |
-| R        | Rotate                                             |
-| S        | Scale, when scale is enabled for that call         |
-| Q        | World / local                                      |
-| Left Alt | Snap to ground                                     |
-| G        | Release the cursor so the gameplay camera can look |
-| X        | Toggle snap                                        |
-| C        | Copy the transform                                 |
-| Enter    | Finish                                             |
-| Esc      | Cancel and restore                                 |
-
-G is not used while the camera mode is `orbit`. Drag empty space to orbit, and scroll to zoom.
-
-Enter from the chat command that opened the gizmo is ignored. Press Enter again after the gizmo is open to finish.
-
-## Test Command [#test-command]
-
-`/testGizmo` is registered only when `Config.debug` is `true`. Leave that off on a live server. The command spawns a prop, or a ped, in front of the player.
-
-```lua
-/testGizmo
-/testGizmo prop_bench_01a
-/testGizmo ped
-/testGizmo ped a_f_y_business_01
-/testGizmo orbit
-/testGizmo orbit ped
-/testGizmo gameplay prop_barrier_work05
-```
-
-## Locales [#locales]
-
-Set the language with the `ox:locale` convar, for example `setr ox:locale "de"`.
-
-Available: `cs`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `pt-br`, `ru`, `sv`, `tr`.
+    <Callout type="info">
+      Each addon can be configured independently. You only need to set up the addons you want to use — unused addons can be left with their default (empty) configurations.
+    </Callout>
+  </div>
+</div>
 
 ## Support [#support]
 
 If you need help or have questions:
 
 * [Discord](https://discord.gg/A2bDPbfgNP)
-* [GitHub Issues](https://github.com/DemiAutomatic/object_gizmo/issues)
+* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_inventory_addons/issues)
 
 
-# Call Options (/docs/gizmo/options)
+# Item Carry (/docs/inventoryaddons/item-carry)
 
 
 
-Pass a table as the second argument of `useGizmo` to override [config.lua](/docs/gizmo/configuration) for that edit only. Omitted keys keep the config value.
+Automatically attach props and play animations when players receive specific items. Includes vehicle blocking and walk-only options for realistic item carrying. Works with ox\_inventory and sleepless\_inventory.
 
-A number is shorthand for `distanceLimit`:
+## Configuration [#configuration]
+
+The configuration file is located at `itemcarry/config.lua`. Each entry in the config table maps an inventory item name to its carry behavior.
+
+### Config Properties [#config-properties]
+
+| Property       | Type      | Required | Description                                                                   |
+| -------------- | --------- | -------- | ----------------------------------------------------------------------------- |
+| `walkOnly`     | `boolean` | No       | Whether the player can only walk while carrying this item                     |
+| `blockVehicle` | `boolean` | No       | Whether the player is blocked from entering vehicles while carrying this item |
+| `anim`         | `table`   | Yes      | Animation data for the carrying animation                                     |
+| `prop`         | `table`   | Yes      | Prop attachment data for the carried item                                     |
+
+### Animation Properties [#animation-properties]
+
+| Property | Type     | Required | Description                                       |
+| -------- | -------- | -------- | ------------------------------------------------- |
+| `dict`   | `string` | Yes      | Animation dictionary name                         |
+| `clip`   | `string` | Yes      | Animation clip name                               |
+| `flag`   | `number` | No       | Animation flag (controls looping, movement, etc.) |
+
+### Prop Properties [#prop-properties]
+
+| Property        | Type               | Required | Description                                            |
+| --------------- | ------------------ | -------- | ------------------------------------------------------ |
+| `bone`          | `number`           | Yes      | Bone index to attach the prop to                       |
+| `model`         | `number \| string` | Yes      | Model hash or string for the prop                      |
+| `placement`     | `table`            | Yes      | Position and rotation of the prop relative to the bone |
+| `placement.pos` | `vec3`             | Yes      | Position offset relative to the bone                   |
+| `placement.rot` | `vec3`             | Yes      | Rotation offset relative to the bone                   |
+
+## Examples [#examples]
+
+### Box Carry (Walk Only, No Vehicles) [#box-carry-walk-only-no-vehicles]
 
 ```lua
-exports.object_gizmo:useGizmo(entity, 2.5)
-```
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    camera = 'orbit',
-    pivot = 'center',
-    enableScale = true,
-    distanceLimit = 4.0,
-})
-```
-
-## Editor [#editor]
-
-| Option            | Type                                     | Description                                                                 |
-| ----------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
-| `camera`          | `'gameplay'` \| `'orbit'`                | Camera for this edit.                                                       |
-| `mode`            | `'translate'` \| `'rotate'` \| `'scale'` | Starting mode.                                                              |
-| `space`           | `'world'` \| `'local'`                   | `relative` is accepted and treated as `local`.                              |
-| `pivot`           | `'origin'` \| `'center'`                 | Where the handles sit. The returned position is always the entity origin.   |
-| `enableScale`     | `boolean`                                | Allow scale mode on this call.                                              |
-| `enableRotate`    | `boolean`                                | Allow rotate mode. Default `true`.                                          |
-| `enableTranslate` | `boolean`                                | Allow translate mode. Default `true`.                                       |
-| `gizmoSize`       | `number`                                 | Handle size.                                                                |
-| `axes`            | `{ x, y, z }`                            | GTA axes. `z = false` hides the vertical handle. Missing axes stay visible. |
-
-## Orbit [#orbit]
-
-`orbit` is merged over `Config.orbit`. Set only the fields this call should change.
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    camera = 'orbit',
-    orbit = {
-        minRadius = 2.0,
-        maxRadius = 8.0,
-        zoomStep = 0.5,
+['box'] = {
+    walkOnly = true,
+    blockVehicle = true,
+    anim = {
+        dict = 'anim@heists@box_carry@',
+        clip = 'idle',
+        flag = 51,
     },
-})
-```
-
-| Field         | Type     | Description                         |
-| ------------- | -------- | ----------------------------------- |
-| `minRadius`   | `number` | Closest orbit distance, in metres.  |
-| `maxRadius`   | `number` | Farthest orbit distance, in metres. |
-| `zoomStep`    | `number` | Scroll step, in metres.             |
-| `sensitivity` | `number` | Drag sensitivity.                   |
-| `blend`       | `number` | Camera blend, in milliseconds.      |
-
-## Bounds [#bounds]
-
-`bounds` keeps the entity origin inside a volume. The check is that zone's `contains`, so a rotated box and a poly thickness behave the same as they do elsewhere in ox\_lib.
-
-Pass a zone you already created:
-
-```lua
-local room = lib.zones.box({
-    coords = vec3(100.0, 200.0, 30.0),
-    size = vec3(4.0, 4.0, 3.0),
-    rotation = 45,
-})
-
-exports.object_gizmo:useGizmo(entity, {
-    bounds = room,
-})
-```
-
-Or pass a definition. It uses the same fields as `lib.zones.box`, `lib.zones.sphere`, or `lib.zones.poly`, plus `type`. The temporary zone is removed when the gizmo closes. A zone you created yourself is left in place.
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    bounds = {
-        type = 'sphere',
-        coords = GetEntityCoords(entity),
-        radius = 3.0,
-        debug = true,
-    },
-})
-```
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    bounds = {
-        type = 'poly',
-        points = {
-            vec3(100.0, 200.0, 30.0),
-            vec3(104.0, 200.0, 30.0),
-            vec3(104.0, 204.0, 30.0),
-            vec3(100.0, 204.0, 30.0),
+    prop = {
+        bone = 60309,
+        model = joaat('hei_prop_heist_box'),
+        placement = {
+            pos = vec3(0.025000, 0.080000, 0.255000),
+            rot = vec3(-145.000000, 290.000000, 0.000000),
         },
-        thickness = 4.0,
     },
-})
+},
 ```
 
-`debug = true` on a definition draws the zone for the edit.
-
-If the entity starts outside the zone, and the zone center is inside, the entity is pulled to the edge when the gizmo opens. Dragging past the edge stops on it. The prompt shows the limit. `distanceLimit` still applies, and the entity has to satisfy both.
-
-<Callout type="info">
-  Bounds constrain the entity origin, which is the `position` you get back. With `pivot = 'center'`, the handles can stop before the zone edge by the distance from the origin to the model center.
-</Callout>
-
-## Distance [#distance]
-
-| Option          | Type      | Description                                                                               |
-| --------------- | --------- | ----------------------------------------------------------------------------------------- |
-| `distanceLimit` | `number`  | Max metres from `origin`. `0` or omitting it disables the limit.                          |
-| `origin`        | `vector3` | Point the distance is measured from. Default is the entity position when the gizmo opens. |
-
-## Highlight And Physics [#highlight-and-physics]
-
-| Option             | Type             | Description                                                  |
-| ------------------ | ---------------- | ------------------------------------------------------------ |
-| `outline`          | `boolean`        | Draw the outline. Default `true`. Peds fade instead.         |
-| `outlineColor`     | `{ r, g, b, a }` | Outline colour for this call.                                |
-| `outlineShader`    | `number`         | `0` hard edge, `1` softer edge.                              |
-| `pedAlpha`         | `number`         | Ped alpha while editing.                                     |
-| `freezeEntity`     | `boolean`        | Freeze the entity, then restore the previous freeze state.   |
-| `freezePlayer`     | `boolean`        | Freeze the player ped.                                       |
-| `disableCollision` | `boolean`        | Disable entity collision for the edit, then turn it back on. |
-| `playerCanMove`    | `boolean`        | Allow the player to walk while the gizmo is open.            |
-| `requestControl`   | `boolean`        | Request network control of a networked entity.               |
-
-## Controls And HUD [#controls-and-hud]
-
-| Option             | Type                  | Description                                                                      |
-| ------------------ | --------------------- | -------------------------------------------------------------------------------- |
-| `enableCancel`     | `boolean`             | `Esc` cancels and can restore the entity.                                        |
-| `restoreOnCancel`  | `boolean`             | Put the entity back when the edit is cancelled. Default `true`.                  |
-| `snapToGround`     | `boolean`             | Show ground snap.                                                                |
-| `enableSnapToggle` | `boolean`             | Show the snap toggle.                                                            |
-| `snap`             | `boolean`             | Start with snap on. Matches `Config.snapEnabled`.                                |
-| `translationSnap`  | `number`              | Metres while snap is on.                                                         |
-| `rotationSnap`     | `number`              | Degrees while snap is on.                                                        |
-| `scaleSnap`        | `number`              | Scale step while snap is on.                                                     |
-| `enableCopy`       | `boolean`             | Show the copy control.                                                           |
-| `prompts`          | `boolean`             | Use sleepless\_prompts for this call when it is started. `false` forces text UI. |
-| `promptPosition`   | `string`              | Prompt slot for this call.                                                       |
-| `promptLayout`     | `'row'` \| `'column'` | Prompt layout for this call.                                                     |
-| `textUiPosition`   | `string`              | Text UI position for this call.                                                  |
-| `showCoords`       | `boolean`             | Print position and rotation in the text UI.                                      |
-
-## onChange [#onchange]
-
-Called while the entity is moving. `confirmed` is `false` until the player finishes. Errors in the callback are caught and do not close the gizmo.
+### Briefcase Carry (Free Movement) [#briefcase-carry-free-movement]
 
 ```lua
-exports.object_gizmo:useGizmo(entity, {
-    onChange = function(update)
-        print(update.position)
-    end,
-})
+['briefcase'] = {
+    anim = {
+        dict = 'anim@heists@briefcase@',
+        clip = 'idle',
+        flag = 52,
+    },
+    prop = {
+        bone = 60310,
+        model = 'prop_briefcase_02',
+        placement = {
+            pos = vec3(0.035000, 0.070000, 0.240000),
+            rot = vec3(-135.000000, 280.000000, 0.000000),
+        },
+    },
+},
 ```
 
-
-# Configuration (/docs/grid/configuration)
-
-
-
-Shared settings live in `config.lua` at the resource root. The file returns the table.
+## Complete Config Example [#complete-config-example]
 
 ```lua
 local config = {
-    versionCheck = true,
-    cellSize = 100,
-    bufferSize = 1,
-    checkInterval = 500,
-    debug = false,
-    dynamicBuffer = {
-        enabled = true,
-        speedThreshold = 60,
-        restoreThreshold = 45,
+    ['box'] = {
+        walkOnly = true,
+        blockVehicle = true,
+        anim = {
+            dict = 'anim@heists@box_carry@',
+            clip = 'idle',
+            flag = 51,
+        },
+        prop = {
+            bone = 60309,
+            model = joaat('hei_prop_heist_box'),
+            placement = {
+                pos = vec3(0.025000, 0.080000, 0.255000),
+                rot = vec3(-145.000000, 290.000000, 0.000000),
+            },
+        },
+    },
+    ['briefcase'] = {
+        anim = {
+            dict = 'anim@heists@briefcase@',
+            clip = 'idle',
+            flag = 52,
+        },
+        prop = {
+            bone = 60310,
+            model = 'prop_briefcase_02',
+            placement = {
+                pos = vec3(0.035000, 0.070000, 0.240000),
+                rot = vec3(-135.000000, 280.000000, 0.000000),
+            },
+        },
     },
 }
-
-return config
 ```
 
-| Option                           | Type      | Default | Description                                                                  |
-| -------------------------------- | --------- | ------- | ---------------------------------------------------------------------------- |
-| `versionCheck`                   | `boolean` | `true`  | Check GitHub for a newer release on start                                    |
-| `cellSize`                       | `number`  | `100`   | Cell width and height in meters                                              |
-| `bufferSize`                     | `number`  | `1`     | Extra rings of cells to stream around the player                             |
-| `checkInterval`                  | `number`  | `500`   | Milliseconds between movement checks. The server never polls faster than 250 |
-| `debug`                          | `boolean` | `false` | Print cell enter and leave lines                                             |
-| `dynamicBuffer.enabled`          | `boolean` | `true`  | Shrink the streamed buffer while the player is moving fast                   |
-| `dynamicBuffer.speedThreshold`   | `number`  | `60`    | Miles per hour where streaming shrinks to the current cell                   |
-| `dynamicBuffer.restoreThreshold` | `number`  | `45`    | Miles per hour where the full buffer returns                                 |
+<Callout type="info">
+  The config key (e.g., `'box'`, `'briefcase'`) must match the item name in your inventory item definitions. When a player receives the item, the carry behavior activates automatically.
+</Callout>
 
-`restoreThreshold` must stay below `speedThreshold`. When it does not, the resource uses 15 mph under the shrink speed.
-
-`debug` only enables those log lines. There is no test command.
-
-
-# Sleepless Grid (/docs/grid)
-
-
-
-
-
-A spatial grid other resources use to load and unload nearby world content. Players stream the cell they are standing in, plus a buffer around it.
-
-<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_grid" />
-
-## Features [#features]
-
-* **Cells** built from world X and Y. The default cell is 100 meters
-* **Streaming** of the current cell and the surrounding buffer
-* **Speed hysteresis** that shrinks streaming to the current cell while the player is moving fast
-* **Routing buckets** so occupancy and streaming stay inside the bucket the player is in
-* **Optional bucket names** when `sleepless_routing` is running
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/communityox/ox_lib) (required)
-* [sleepless\_routing](https://github.com/Sleepless-Development/sleepless_routing) (optional, for bucket names)
-
-A framework bridge loads for Qbox, QBCore, ox\_core, or ESX. Qbox is preferred when more than one is started, then QBCore, ox\_core, and ESX.
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download a [release](https://github.com/Sleepless-Development/sleepless_grid/releases) from GitHub.
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `sleepless_grid` folder in your server's resources directory. Keep the folder name so `exports.sleepless_grid` resolves.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add the following to your `server.cfg`, before resources that subscribe to cells:
-
-    ```bash
-    ensure ox_lib
-    ensure sleepless_grid
-    ```
-  </div>
-</div>
-
-## Quick Start [#quick-start]
-
-```lua
-exports.sleepless_grid:RegisterCellHandler(function(cellId, bucket)
-    lib.print.info('entered', cellId, bucket)
-end, function(cellId, bucket)
-    lib.print.info('left', cellId, bucket)
-end)
-```
-
-On the server, the same export receives the player id first.
-
-```lua
-local players = exports.sleepless_grid:getPlayersFromCell(coords)
-exports.sleepless_grid:triggerClientEventForCell(coords, 'myresource:client:cellUpdated', payload)
-```
-
-`getPlayersFromCell` lists players standing in the cell. `getSubscribersFromCell` lists players streaming it. Pass a bucket id, or a `sleepless_routing` bucket name, when the cell is not in the global world.
+<Callout type="warn">
+  Ensure the animation dictionaries and prop models you reference are valid and available in the game. Invalid references will result in the carry behavior not displaying correctly.
+</Callout>
 
 
 # Configuration (/docs/interact/configuration)
@@ -2376,607 +2977,6 @@ local options = {
     },
 }
 ```
-
-
-# Back Items (/docs/inventoryaddons/back-items)
-
-
-
-Attach items to player models with customizable bone positions and rotations. Supports weapons, backpacks, and custom items with priority-based slot management.
-
-You can find the configuration in `backitems/config.lua`.
-
-## Configuration Overview [#configuration-overview]
-
-The Back Items module has two main configuration sections:
-
-1. **Default Slots** (`Config.defaultSlots`) — Defines available attachment slots with bone positions and rotations
-2. **Back Items** (`Config.BackItems`) — Defines which items can be attached and how they display
-
-***
-
-## Default Slots [#default-slots]
-
-Default slots define the available positions for item attachment, each linked to a specific bone, position, and rotation.
-
-```lua
-Config.defaultSlots = {
-    ['back'] = {
-        { bone = 24818, pos = vec3(0.09, -0.16, 0.12), rot = vec3(0.0, 180.0, 0.0) },
-        -- Add more slots to allow multiple items on the back
-    }
-}
-```
-
-### Slot Properties [#slot-properties]
-
-| Property | Type     | Description                            |
-| -------- | -------- | -------------------------------------- |
-| `bone`   | `number` | The bone ID where the slot is attached |
-| `pos`    | `vec3`   | Position offset relative to the bone   |
-| `rot`    | `vec3`   | Rotation offset relative to the bone   |
-
-<Callout type="info">
-  Each slot group (e.g., `'back'`) can contain multiple slots, allowing multiple items to be displayed simultaneously based on priority.
-</Callout>
-
-***
-
-## Back Items [#back-items]
-
-Back items define which inventory items can be attached to the player model and how they are displayed. The **index** for each entry should match the **item name** in your inventory system.
-
-```lua
-Config.BackItems = {
-    ['WEAPON_CARBINERIFLE'] = {
-        prio = 3,
-        group = 'back',
-    },
-}
-```
-
-### BackItem Properties [#backitem-properties]
-
-| Property       | Type      | Required | Description                                                  |
-| -------------- | --------- | -------- | ------------------------------------------------------------ |
-| `prio`         | `number`  | Yes      | Display priority of the item (lower = higher priority)       |
-| `group`        | `string`  | No       | Slot group for the item (defaults to `'back'`)               |
-| `model`        | `number`  | No       | Model hash for non-weapon items or alternative weapon models |
-| `customPos`    | `table`   | No       | Custom position override (see below)                         |
-| `ignoreLimits` | `boolean` | No       | When `true`, the item attaches regardless of available slots |
-
-### Custom Position Properties [#custom-position-properties]
-
-| Property | Type     | Required | Description                   |
-| -------- | -------- | -------- | ----------------------------- |
-| `bone`   | `number` | No\*     | Bone ID for custom attachment |
-| `pos`    | `vec3`   | No\*     | Custom position offset        |
-| `rot`    | `vec3`   | No\*     | Custom rotation offset        |
-
-<Callout type="warn">
-  When using `ignoreLimits = true`, a complete `customPos` with `bone`, `pos`, and `rot` is **required**.
-</Callout>
-
-***
-
-## Examples [#examples]
-
-### Normal Weapon Back Item [#normal-weapon-back-item]
-
-Standard weapon that uses the default slot group and positioning:
-
-```lua
-Config.BackItems = {
-    ['WEAPON_CARBINERIFLE'] = {
-        prio = 3,
-        group = 'back',
-    },
-}
-```
-
-### Non-Weapon Back Item [#non-weapon-back-item]
-
-Non-weapon items require a `model` property since they don't have an inherent weapon model:
-
-```lua
-Config.BackItems = {
-    ['cone'] = {
-        prio = 3,
-        model = `prop_roadcone02a`,
-        group = 'back',
-    },
-}
-```
-
-### Weapon with Alternative Model [#weapon-with-alternative-model]
-
-Use a custom model instead of the default weapon model:
-
-```lua
-Config.BackItems = {
-    ['katana'] = {
-        prio = 3,
-        model = `sheathed_katana`,
-        group = 'back',
-    },
-}
-```
-
-### Weapon with Custom Position [#weapon-with-custom-position]
-
-Override the default slot position with partial custom offsets:
-
-```lua
-Config.BackItems = {
-    ['WEAPON_BAT'] = {
-        prio = 3,
-        group = 'back',
-        customPos = {
-            pos = { x = 0.4, y = -0.15 },
-            rot = { y = 270.0 },
-        },
-    },
-}
-```
-
-### Item with `ignoreLimits` [#item-with-ignorelimits]
-
-Items with `ignoreLimits` will **always** equip when in the inventory, regardless of available slots. A complete `customPos` is required.
-
-This example places a cone on the player's head:
-
-```lua
-Config.BackItems = {
-    ['cone'] = {
-        ignoreLimits = true,
-        model = `prop_roadcone02a`,
-        customPos = {
-            bone = 12844,
-            pos = vec3(0.06, 0.0, 0.0),
-            rot = vec3(0.0, 90.0, 0.0),
-        },
-    },
-}
-```
-
-<Callout type="info">
-  Items with `ignoreLimits` don't use a slot group or priority — they bypass the slot system entirely.
-</Callout>
-
-***
-
-## Customization Tips [#customization-tips]
-
-* Ensure correct bone IDs, positions, and rotations for desired item placements
-* Use `ignoreLimits` only with a complete `customPos` (bone, pos, and rot)
-* The `model` field is **required** for non-weapon items or when using an alternative weapon model
-* Lower `prio` values take precedence when multiple items compete for the same slot
-
-
-# Drag Craft (/docs/inventoryaddons/drag-craft)
-
-
-
-A simple crafting system using inventory drag-and-drop hooks. Players craft items by dragging one item onto another in their inventory. Works with ox\_inventory and sleepless\_inventory.
-
-## Configuration [#configuration]
-
-Recipes are defined in `dragcraft/config.lua`. Each recipe key is a pair of item names separated by a space — these are the two items the player drags onto each other.
-
-### Recipe Properties [#recipe-properties]
-
-| Property   | Type     | Required | Description                                                        |
-| ---------- | -------- | -------- | ------------------------------------------------------------------ |
-| `duration` | `number` | Yes      | Duration in milliseconds for the craft to complete                 |
-| `client`   | `table`  | No       | Client-side callbacks (`before` and `after`)                       |
-| `server`   | `table`  | No       | Server-side callbacks (`before`, `after`, and optional `metadata`) |
-| `costs`    | `table`  | Yes      | Items required and whether they are consumed                       |
-| `result`   | `table`  | Yes      | Array of resulting items from the craft                            |
-
-### Cost Properties [#cost-properties]
-
-Each entry in the `costs` table is keyed by item name:
-
-| Property | Type      | Description                                                                                                       |
-| -------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
-| `need`   | `number`  | Quantity required in the dragged slot. If between `0.0` and `1.0`, removes that percentage of durability instead. |
-| `remove` | `boolean` | Whether the item should be removed/consumed upon completion                                                       |
-
-<Callout type="info">
-  A `need` value of `0.1` with `remove = true` removes 10% durability per craft, allowing up to 10 uses before the item breaks.
-</Callout>
-
-<Callout type="warn">
-  Ingredient counts are checked against the **dragged slots**, not the player's total item count. The items are also removed from those slots on success.
-</Callout>
-
-### Result Properties [#result-properties]
-
-Each entry in the `result` array:
-
-| Property | Type     | Required | Description                                          |
-| -------- | -------- | -------- | ---------------------------------------------------- |
-| `name`   | `string` | Yes      | Item name to give the player                         |
-| `amount` | `number` | No       | Fixed quantity to give (use this **or** `min`/`max`) |
-| `min`    | `number` | No       | Minimum random quantity                              |
-| `max`    | `number` | No       | Maximum random quantity                              |
-
-### Callback Functions [#callback-functions]
-
-The `client` table supports `before` and `after`. The `server` table supports `before`, `after`, and `metadata`:
-
-| Callback                                 | Context         | Description                                                                                                    |
-| ---------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `before(recipeData)`                     | Client / Server | Runs before crafting starts. Return `false` to cancel the craft. Returning `true` or `nil` continues normally. |
-| `after(recipeData)`                      | Client / Server | Runs after crafting completes successfully.                                                                    |
-| `metadata(resultName, fromSlot, toSlot)` | Server          | Optional. Return a metadata table applied to that result item.                                                 |
-
-<Callout type="warn">
-  The `recipeData` parameter passed to `before` / `after` contains all the properties defined for that specific recipe.
-</Callout>
-
-### Complete Example [#complete-example]
-
-```lua
-RECIPES = {
-    ['garbage scrapmetal'] = {
-        duration = 2000,
-        client = {
-            before = function(recipeData)
-                -- Client logic before crafting
-                -- Return false to cancel the craft
-            end,
-            after = function(recipeData)
-                -- Client logic after successfully crafting
-            end,
-        },
-        server = {
-            before = function(recipeData)
-                -- Server logic before crafting
-                -- Return false to cancel the craft
-            end,
-            after = function(recipeData)
-                -- Server logic after successfully crafting
-            end,
-            metadata = function(resultName, fromSlot, toSlot)
-                -- Optional metadata for the resulting item
-                -- return { quality = 100 }
-            end,
-        },
-        costs = {
-            ['garbage'] = { need = 1, remove = true },
-            ['scrapmetal'] = { need = 0.1, remove = true },
-        },
-        result = {
-            { name = 'lockpick', amount = 1 },
-        },
-    },
-}
-```
-
-## Exports [#exports]
-
-### addRecipe [#addrecipe]
-
-Register a recipe externally from another resource.
-
-Craftable recipes (&#x2A;*`costs`*&#x2A;, &#x2A;*`result`*&#x2A;, &#x2A;*`duration`**, and server callbacks) must be registered on the **server**. The client export only stores client callbacks and cannot create a working craft.
-
-```lua
--- server
-local success = exports.sleepless_inventory_addons:addRecipe(key, data, target?)
-
--- client (callbacks only)
-exports.sleepless_inventory_addons:addRecipe(key, data)
-```
-
-#### Server Parameters [#server-parameters]
-
-| Parameter | Type      | Description                                                                           |
-| --------- | --------- | ------------------------------------------------------------------------------------- |
-| `key`     | `string`  | The recipe key — two item names separated by a space (e.g., `'garbage scrapmetal'`)   |
-| `data`    | `table`   | The recipe data. Must include `costs` and `result`                                    |
-| `target`  | `number?` | Optional player id to sync the recipe UI to. Omit (or pass `nil`) to sync all players |
-
-#### Server Returns [#server-returns]
-
-| Type      | Description                         |
-| --------- | ----------------------------------- |
-| `boolean` | `true` if the recipe was registered |
-
-#### Client Parameters [#client-parameters]
-
-| Parameter | Type     | Description                                                       |
-| --------- | -------- | ----------------------------------------------------------------- |
-| `key`     | `string` | The same recipe key used on the server                            |
-| `data`    | `table`  | Client-side data. Only `client` callbacks are used from this call |
-
-<Callout type="error">
-  A client-only `addRecipe` call does **not** register the recipe on the server. Players will not be able to craft it unless the same key is also registered from a server resource.
-</Callout>
-
-<Callout type="warn">
-  Callbacks only work in the context you register them. A client-side call can only register `client` callbacks, and a server-side call can only register `server` callbacks. Functions cannot be sent over the network.
-</Callout>
-
-<Tabs items="['Server', 'Client']">
-  <Tab value="Server">
-    ```lua
-    local success = exports.sleepless_inventory_addons:addRecipe('garbage scrapmetal', {
-        duration = 2000,
-        server = {
-            before = function(recipeData)
-                -- Server logic before crafting
-                -- Return false to cancel
-            end,
-            after = function(recipeData)
-                -- Server logic after crafting
-            end,
-            metadata = function(resultName, fromSlot, toSlot)
-                -- Optional metadata for the resulting item
-            end,
-        },
-        costs = {
-            ['garbage'] = { need = 1, remove = true },
-            ['scrapmetal'] = { need = 0.1, remove = true },
-        },
-        result = {
-            { name = 'lockpick', amount = 1 },
-        },
-    })
-    ```
-  </Tab>
-
-  <Tab value="Client">
-    ```lua
-    -- Only registers client callbacks. The craftable recipe must already
-    -- exist in config or be registered from the server export.
-    exports.sleepless_inventory_addons:addRecipe('garbage scrapmetal', {
-        client = {
-            before = function(recipeData)
-                -- Client logic before crafting
-                -- Return false to cancel
-            end,
-            after = function(recipeData)
-                -- Client logic after crafting
-            end,
-        },
-    })
-    ```
-  </Tab>
-</Tabs>
-
-
-# Sleepless Inventory Addons (/docs/inventoryaddons)
-
-
-
-
-
-Addon modules for ox\_inventory and sleepless\_inventory. Back items, drag crafting, and item carrying can be used independently or together.
-
-<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_inventory_addons" />
-
-## Features [#features]
-
-* 🎒 **Back Items** - Attach items to player models with customizable bone positions and rotations
-* 🔨 **Drag Craft** - Simple crafting system using inventory drag-and-drop mechanics
-* 📦 **Item Carry** - Automatic item carrying with animations and prop attachments
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/overextended/ox_lib) (required)
-* [ox\_inventory](https://github.com/overextended/ox_inventory) or [sleepless\_inventory](/docs/inventory)
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download a [release](https://github.com/Sleepless-Development/sleepless_inventory_addons/releases) or clone the repository:
-
-    ```bash
-    git clone https://github.com/Sleepless-Development/sleepless_inventory_addons.git
-    ```
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `sleepless_inventory_addons` folder in your server's resources directory.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add one of the following to your `server.cfg`. sleepless\_inventory provides ox\_inventory, so this resource starts with either inventory. Do not start both.
-
-    ```bash
-    ensure ox_lib
-    ensure ox_inventory
-    ensure sleepless_inventory_addons
-    ```
-
-    ```bash
-    ensure ox_lib
-    ensure sleepless_inventory
-    ensure sleepless_inventory_addons
-    ```
-  </div>
-
-  <div className="fd-step">
-    ### Configure Addons [#configure-addons-step]
-
-    Each addon has its own configuration file in its respective subfolder. See the individual addon pages for details:
-
-    * [Back Items](/docs/inventoryaddons/back-items) — `backitems/config.lua`
-    * [Drag Craft](/docs/inventoryaddons/drag-craft) — `dragcraft/config.lua`
-    * [Item Carry](/docs/inventoryaddons/item-carry) — `itemcarry/config.lua`
-  </div>
-</div>
-
-## Addons Overview [#addons-overview]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Back Items [#back-items-step]
-
-    Configure item attachments to player models with bone-specific positioning. Supports weapons, backpacks, and custom items with priority-based slot management. Items visually display on the player's back (or other bones) when in their inventory.
-  </div>
-
-  <div className="fd-step">
-    ### Drag Craft [#drag-craft-step]
-
-    Create crafting recipes that work with the inventory drag-and-drop system. Drag one item onto another to trigger a craft. Supports multi-item recipes, durability costs, and client/server-side callbacks for custom logic.
-  </div>
-
-  <div className="fd-step">
-    ### Item Carry [#item-carry-step]
-
-    Automatically attach props and play animations when players receive specific items. Includes options for vehicle blocking and walk-only mode for realistic item carrying behavior.
-
-    <Callout type="info">
-      Each addon can be configured independently. You only need to set up the addons you want to use — unused addons can be left with their default (empty) configurations.
-    </Callout>
-  </div>
-</div>
-
-## Support [#support]
-
-If you need help or have questions:
-
-* [Discord](https://discord.gg/A2bDPbfgNP)
-* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_inventory_addons/issues)
-
-
-# Item Carry (/docs/inventoryaddons/item-carry)
-
-
-
-Automatically attach props and play animations when players receive specific items. Includes vehicle blocking and walk-only options for realistic item carrying. Works with ox\_inventory and sleepless\_inventory.
-
-## Configuration [#configuration]
-
-The configuration file is located at `itemcarry/config.lua`. Each entry in the config table maps an inventory item name to its carry behavior.
-
-### Config Properties [#config-properties]
-
-| Property       | Type      | Required | Description                                                                   |
-| -------------- | --------- | -------- | ----------------------------------------------------------------------------- |
-| `walkOnly`     | `boolean` | No       | Whether the player can only walk while carrying this item                     |
-| `blockVehicle` | `boolean` | No       | Whether the player is blocked from entering vehicles while carrying this item |
-| `anim`         | `table`   | Yes      | Animation data for the carrying animation                                     |
-| `prop`         | `table`   | Yes      | Prop attachment data for the carried item                                     |
-
-### Animation Properties [#animation-properties]
-
-| Property | Type     | Required | Description                                       |
-| -------- | -------- | -------- | ------------------------------------------------- |
-| `dict`   | `string` | Yes      | Animation dictionary name                         |
-| `clip`   | `string` | Yes      | Animation clip name                               |
-| `flag`   | `number` | No       | Animation flag (controls looping, movement, etc.) |
-
-### Prop Properties [#prop-properties]
-
-| Property        | Type               | Required | Description                                            |
-| --------------- | ------------------ | -------- | ------------------------------------------------------ |
-| `bone`          | `number`           | Yes      | Bone index to attach the prop to                       |
-| `model`         | `number \| string` | Yes      | Model hash or string for the prop                      |
-| `placement`     | `table`            | Yes      | Position and rotation of the prop relative to the bone |
-| `placement.pos` | `vec3`             | Yes      | Position offset relative to the bone                   |
-| `placement.rot` | `vec3`             | Yes      | Rotation offset relative to the bone                   |
-
-## Examples [#examples]
-
-### Box Carry (Walk Only, No Vehicles) [#box-carry-walk-only-no-vehicles]
-
-```lua
-['box'] = {
-    walkOnly = true,
-    blockVehicle = true,
-    anim = {
-        dict = 'anim@heists@box_carry@',
-        clip = 'idle',
-        flag = 51,
-    },
-    prop = {
-        bone = 60309,
-        model = joaat('hei_prop_heist_box'),
-        placement = {
-            pos = vec3(0.025000, 0.080000, 0.255000),
-            rot = vec3(-145.000000, 290.000000, 0.000000),
-        },
-    },
-},
-```
-
-### Briefcase Carry (Free Movement) [#briefcase-carry-free-movement]
-
-```lua
-['briefcase'] = {
-    anim = {
-        dict = 'anim@heists@briefcase@',
-        clip = 'idle',
-        flag = 52,
-    },
-    prop = {
-        bone = 60310,
-        model = 'prop_briefcase_02',
-        placement = {
-            pos = vec3(0.035000, 0.070000, 0.240000),
-            rot = vec3(-135.000000, 280.000000, 0.000000),
-        },
-    },
-},
-```
-
-## Complete Config Example [#complete-config-example]
-
-```lua
-local config = {
-    ['box'] = {
-        walkOnly = true,
-        blockVehicle = true,
-        anim = {
-            dict = 'anim@heists@box_carry@',
-            clip = 'idle',
-            flag = 51,
-        },
-        prop = {
-            bone = 60309,
-            model = joaat('hei_prop_heist_box'),
-            placement = {
-                pos = vec3(0.025000, 0.080000, 0.255000),
-                rot = vec3(-145.000000, 290.000000, 0.000000),
-            },
-        },
-    },
-    ['briefcase'] = {
-        anim = {
-            dict = 'anim@heists@briefcase@',
-            clip = 'idle',
-            flag = 52,
-        },
-        prop = {
-            bone = 60310,
-            model = 'prop_briefcase_02',
-            placement = {
-                pos = vec3(0.035000, 0.070000, 0.240000),
-                rot = vec3(-135.000000, 280.000000, 0.000000),
-            },
-        },
-    },
-}
-```
-
-<Callout type="info">
-  The config key (e.g., `'box'`, `'briefcase'`) must match the item name in your inventory item definitions. When a player receives the item, the carry behavior activates automatically.
-</Callout>
-
-<Callout type="warn">
-  Ensure the animation dictionaries and prop models you reference are valid and available in the game. Invalid references will result in the carry behavior not displaying correctly.
-</Callout>
 
 
 # Configuration (/docs/lootbox/configuration)
@@ -4526,117 +4526,6 @@ If you need help or have questions:
 * [GitHub Issues](https://github.com/Sleepless-Development/sleepless_pedmanager/issues)
 
 
-# Configuration (/docs/props/configuration)
-
-
-
-Shared settings live in `config.lua` at the resource root. The file returns the table.
-
-```lua
-local config = {
-    versionCheck = true,
-    debug = false,
-    adminAce = 'group.admin',
-    command = 'newprop',
-    lodDistance = 150,
-}
-
-return config
-```
-
-| Option         | Type      | Default       | Description                                     |
-| -------------- | --------- | ------------- | ----------------------------------------------- |
-| `versionCheck` | `boolean` | `true`        | Check GitHub for a newer release on start       |
-| `debug`        | `boolean` | `false`       | Print a server line when an admin places a prop |
-| `adminAce`     | `string`  | `group.admin` | Principal that receives the editor command      |
-| `command`      | `string`  | `newprop`     | Chat command that starts placement              |
-| `lodDistance`  | `number`  | `150`         | Lod distance applied to spawned props           |
-
-`debug` only enables that log line. There is no test command. The editor command stays available and follows `adminAce`.
-
-`/newprop` is restricted to the `adminAce` principal. Place, move, and delete require the command permission ox\_lib grants that principal, and the server console cannot run the command. Move and delete are ox\_target options on saved props. Those options are added for players who pass the check when the resource starts.
-
-Saved props are written to `placed_props`. The table is created on start. The creator column stores a character id from the running framework. With no character id, it stores `license2`, then `license`, then a `player:` id for that server id.
-
-
-# Sleepless Props (/docs/props)
-
-
-
-
-
-Persistent world props, streamed with sleepless\_grid. Other resources can register runtime props that despawn when they stop.
-
-<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_props" />
-
-<Callout type="info">
-  Saved props and server-registered runtime props stream in routing bucket 0, the global world.
-</Callout>
-
-## Features [#features]
-
-* **Saved props** stored in `placed_props`, created on resource start
-* **Grid streaming** so a client only spawns props in the cells it is streaming
-* **Admin editor** on `/newprop` for placing, moving, and deleting saved props
-* **Server runtime props** synced to players streaming that cell in routing bucket 0
-* **Client runtime props** with spawn callbacks and interact options on that client, in the routing bucket that client is streaming
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/communityox/ox_lib) (required)
-* [oxmysql](https://github.com/communityox/oxmysql) (required)
-* [sleepless\_grid](https://github.com/Sleepless-Development/sleepless_grid) (required)
-* [object\_gizmo](https://github.com/DemiAutomatic/object_gizmo) (editor placement)
-* [ox\_target](https://github.com/communityox/ox_target) or [sleepless\_interact](https://github.com/Sleepless-Development/sleepless_interact) (editor move and delete)
-
-A framework bridge stores the creator id for Qbox, QBCore, ox\_core, or ESX. Qbox is preferred when more than one is started, then QBCore, ox\_core, and ESX. With no framework character id, the creator falls back to `license2`, then `license`, then a `player:` id for that server id.
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download [sleepless\_props](https://github.com/Sleepless-Development/sleepless_props) from GitHub.
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `sleepless_props` folder in your server's resources directory. Keep the folder name so `exports.sleepless_props` resolves.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add the following to your `server.cfg`, after the resources it calls:
-
-    ```bash
-    ensure ox_lib
-    ensure oxmysql
-    ensure sleepless_grid
-    ensure object_gizmo
-    ensure sleepless_interact
-    ensure sleepless_props
-    ```
-  </div>
-</div>
-
-## Quick Start [#quick-start]
-
-Place a synced prop from the server. The invoking resource owns it.
-
-```lua
-local id = exports.sleepless_props:register({
-    model = 'prop_box_wood02a_pu',
-    pos = vec3(0.0, 0.0, 72.0),
-    rot = vec3(0.0, 0.0, 0.0),
-})
-```
-
-`/newprop` opens the editor for players allowed by `config.adminAce` (default `group.admin`).
-
-
 # Configuration (/docs/prompts/configuration)
 
 
@@ -5358,6 +5247,117 @@ Arrays draw combo keys:
 ```
 
 
+# Configuration (/docs/props/configuration)
+
+
+
+Shared settings live in `config.lua` at the resource root. The file returns the table.
+
+```lua
+local config = {
+    versionCheck = true,
+    debug = false,
+    adminAce = 'group.admin',
+    command = 'newprop',
+    lodDistance = 150,
+}
+
+return config
+```
+
+| Option         | Type      | Default       | Description                                     |
+| -------------- | --------- | ------------- | ----------------------------------------------- |
+| `versionCheck` | `boolean` | `true`        | Check GitHub for a newer release on start       |
+| `debug`        | `boolean` | `false`       | Print a server line when an admin places a prop |
+| `adminAce`     | `string`  | `group.admin` | Principal that receives the editor command      |
+| `command`      | `string`  | `newprop`     | Chat command that starts placement              |
+| `lodDistance`  | `number`  | `150`         | Lod distance applied to spawned props           |
+
+`debug` only enables that log line. There is no test command. The editor command stays available and follows `adminAce`.
+
+`/newprop` is restricted to the `adminAce` principal. Place, move, and delete require the command permission ox\_lib grants that principal, and the server console cannot run the command. Move and delete are ox\_target options on saved props. Those options are added for players who pass the check when the resource starts.
+
+Saved props are written to `placed_props`. The table is created on start. The creator column stores a character id from the running framework. With no character id, it stores `license2`, then `license`, then a `player:` id for that server id.
+
+
+# Sleepless Props (/docs/props)
+
+
+
+
+
+Persistent world props, streamed with sleepless\_grid. Other resources can register runtime props that despawn when they stop.
+
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_props" />
+
+<Callout type="info">
+  Saved props and server-registered runtime props stream in routing bucket 0, the global world.
+</Callout>
+
+## Features [#features]
+
+* **Saved props** stored in `placed_props`, created on resource start
+* **Grid streaming** so a client only spawns props in the cells it is streaming
+* **Admin editor** on `/newprop` for placing, moving, and deleting saved props
+* **Server runtime props** synced to players streaming that cell in routing bucket 0
+* **Client runtime props** with spawn callbacks and interact options on that client, in the routing bucket that client is streaming
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+* [oxmysql](https://github.com/communityox/oxmysql) (required)
+* [sleepless\_grid](https://github.com/Sleepless-Development/sleepless_grid) (required)
+* [object\_gizmo](https://github.com/DemiAutomatic/object_gizmo) (editor placement)
+* [ox\_target](https://github.com/communityox/ox_target) or [sleepless\_interact](https://github.com/Sleepless-Development/sleepless_interact) (editor move and delete)
+
+A framework bridge stores the creator id for Qbox, QBCore, ox\_core, or ESX. With no framework character id, the creator falls back to `license2`, then `license`, then a `player:` id for that server id.
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download [sleepless\_props](https://github.com/Sleepless-Development/sleepless_props) from GitHub.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `sleepless_props` folder in your server's resources directory. Keep the folder name so `exports.sleepless_props` resolves.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`, after the resources it calls:
+
+    ```bash
+    ensure ox_lib
+    ensure oxmysql
+    ensure sleepless_grid
+    ensure object_gizmo
+    ensure sleepless_interact
+    ensure sleepless_props
+    ```
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+Place a synced prop from the server. The invoking resource owns it.
+
+```lua
+local id = exports.sleepless_props:register({
+    model = 'prop_box_wood02a_pu',
+    pos = vec3(0.0, 0.0, 72.0),
+    rot = vec3(0.0, 0.0, 0.0),
+})
+```
+
+`/newprop` opens the editor for players allowed by `config.adminAce` (default `group.admin`).
+
+
 # Sleepless Routing (/docs/routing)
 
 
@@ -6033,258 +6033,6 @@ end)
 Client exports are documented on [Client](/docs/waypoints/exports/Client). Server exports are documented on [Server](/docs/waypoints/exports/Server). Defaults live in [Configuration](/docs/waypoints/configuration#timers).
 
 
-# Client Events (/docs/crafting/Events/Client)
-
-
-
-Events triggered on the client that can be listened to for custom integrations.
-
-## sleepless\_crafting:PlayerOpenedStation [#sleepless_craftingplayeropenedstation]
-
-Triggered when the local player opens a crafting station.
-
-```lua
-RegisterNetEvent("sleepless_crafting:PlayerOpenedStation", function(benchId)
-    -- benchId: The ID of the crafting station that was opened
-    print("Player opened crafting station:", benchId)
-end)
-```
-
-### Parameters [#parameters]
-
-| Parameter | Type     | Description                                    |
-| --------- | -------- | ---------------------------------------------- |
-| `benchId` | `string` | The ID of the crafting station that was opened |
-
-***
-
-## sleepless\_crafting:PlayerClosedStation [#sleepless_craftingplayerclosedstation]
-
-Triggered when the local player closes a crafting station.
-
-```lua
-RegisterNetEvent("sleepless_crafting:PlayerClosedStation", function(benchId)
-    -- benchId: The ID of the crafting station that was closed
-    print("Player closed crafting station:", benchId)
-end)
-```
-
-### Parameters [#parameters-1]
-
-| Parameter | Type     | Description                                    |
-| --------- | -------- | ---------------------------------------------- |
-| `benchId` | `string` | The ID of the crafting station that was closed |
-
-### Example: Toggle HUD Visibility [#example-toggle-hud-visibility]
-
-```lua
-RegisterNetEvent("sleepless_crafting:PlayerOpenedStation", function(benchId)
-    -- Hide your custom HUD while crafting
-    exports.myHud:setVisible(false)
-end)
-
-RegisterNetEvent("sleepless_crafting:PlayerClosedStation", function(benchId)
-    -- Show your custom HUD again
-    exports.myHud:setVisible(true)
-end)
-```
-
-
-# Server Events (/docs/crafting/Events/Server)
-
-
-
-## sleepless\_crafting:FinishedCraft [#sleepless_craftingfinishedcraft]
-
-Triggered when a player successfully finishes crafting an item.
-
-```lua
-RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
-    -- identifier: The player's character identifier
-    -- itemName: The name of the crafted item
-    print(identifier .. " crafted: " .. itemName)
-end)
-```
-
-### Parameters [#parameters]
-
-| Parameter    | Type     | Description                           |
-| ------------ | -------- | ------------------------------------- |
-| `identifier` | `string` | The player's character identifier     |
-| `itemName`   | `string` | The name of the item that was crafted |
-
-### Example: Discord Logging [#example-discord-logging]
-
-```lua
-RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
-    -- Log to Discord
-    local embed = {
-        title = "Item Crafted",
-        description = string.format("**Player:** %s\n**Item:** %s", identifier, itemName),
-        color = 3066993
-    }
-    exports.yourLoggingResource:sendEmbed("crafting", embed)
-end)
-```
-
-### Example: Crafting XP System [#example-crafting-xp-system]
-
-```lua
-RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
-    local src = source
-
-    -- Award XP based on item crafted
-    local xpRewards = {
-        ["bandage"] = 5,
-        ["WEAPON_PISTOL"] = 25,
-        ["WEAPON_SMG"] = 50,
-        ["WEAPON_ASSAULTRIFLE"] = 100,
-    }
-
-    local xp = xpRewards[itemName] or 10
-    exports.yourXPResource:addXP(src, "crafting", xp)
-end)
-```
-
-<Callout type="info">
-  This event fires on the server after the crafting process is fully complete and the item has been given to the player.
-</Callout>
-
-
-# Server Exports (/docs/crafting/exports/Server)
-
-
-
-## registerHook [#registerhook]
-
-Register a hook to customize behavior when players interact with crafting stations.
-
-```lua
-exports.sleepless_crafting:registerHook(hookName, callback)
-```
-
-### Parameters [#parameters]
-
-| Parameter  | Type       | Description                      |
-| ---------- | ---------- | -------------------------------- |
-| `hookName` | `string`   | The hook to register (`"open"`)  |
-| `callback` | `function` | The callback function to execute |
-
-### Available Hooks [#available-hooks]
-
-#### `open` [#open]
-
-Called when a player opens a crafting station. Allows you to customize or cancel the opening.
-
-```lua
-exports.sleepless_crafting:registerHook("open", function(src, bench)
-    -- src: player server ID
-    -- bench: the crafting station data
-
-    -- Return nil for default behavior
-    -- Return false to cancel opening
-    -- Return table with options to alter behavior
-
-    return nil
-end)
-```
-
-### Return Options [#return-options]
-
-When returning a table, you can specify the following options:
-
-| Option      | Type     | Description                             |
-| ----------- | -------- | --------------------------------------- |
-| `forceTier` | `number` | Override the bench tier for this player |
-
-### Example: VIP Tier Override [#example-vip-tier-override]
-
-```lua
-exports.sleepless_crafting:registerHook("open", function(src, bench)
-    local isVIP = CheckIfPlayerIsVIP(src) -- Your VIP check function
-
-    if isVIP then
-        -- VIP players always get max tier access
-        return { forceTier = 4 }
-    end
-
-    -- Non-VIP players get default behavior
-    return nil
-end)
-```
-
-### Example: Job-Based Access Control [#example-job-based-access-control]
-
-```lua
-exports.sleepless_crafting:registerHook("open", function(src, bench)
-    local Player = QBCore.Functions.GetPlayer(src)
-
-    -- Cancel if player is not on duty
-    if Player.PlayerData.job.name == "police" and not Player.PlayerData.job.onduty then
-        TriggerClientEvent('ox_lib:notify', src, {
-            title = 'Crafting',
-            description = 'You must be on duty to use this station',
-            type = 'error'
-        })
-        return false
-    end
-
-    return nil
-end)
-```
-
-<Callout type="warn">
-  Make sure to wrap your `registerHook` call in a `SetTimeout` to ensure the export is registered before you try to use it.
-</Callout>
-
-***
-
-## loadStationsForProperty [#loadstationsforproperty]
-
-Load crafting stations for a specific property. Useful for housing/property systems where stations are tied to specific locations.
-
-```lua
-exports.sleepless_crafting:loadStationsForProperty(src, propertyId)
-```
-
-### Parameters [#parameters-1]
-
-| Parameter    | Type             | Description                               |
-| ------------ | ---------------- | ----------------------------------------- |
-| `src`        | `number`         | The player server ID to load stations for |
-| `propertyId` | `string\|number` | The property identifier                   |
-
-### Example [#example]
-
-Call this export when a player enters a property to load any crafting stations associated with that property.
-
-```lua
--- Example: When player enters a property
-AddEventHandler('yourPropertyResource:playerEnteredProperty', function(playerId, propertyId)
-    exports.sleepless_crafting:loadStationsForProperty(playerId, propertyId)
-end)
-```
-
-<Callout type="info">
-  The property integration is optional and requires customization in `bridge/properties/server.lua` to work with your specific property system.
-</Callout>
-
-### Custom Property Bridge [#custom-property-bridge]
-
-To integrate with your property system, edit `bridge/properties/server.lua`:
-
-```lua
-function properties.getPropertyId(src)
-    -- Example integration with a housing resource
-    local property = exports.yourHousingResource:getPlayerCurrentProperty(src)
-    if property then
-        return property.id
-    end
-    return nil
-end
-```
-
-
 # Client Exports (/docs/gizmo/exports/Client)
 
 
@@ -6664,6 +6412,258 @@ local name = exports.sleepless_grid:getBucketName(bucket)
 ```
 
 Returns `nil` when routing is not running, or the bucket has no name.
+
+
+# Client Events (/docs/crafting/Events/Client)
+
+
+
+Events triggered on the client that can be listened to for custom integrations.
+
+## sleepless\_crafting:PlayerOpenedStation [#sleepless_craftingplayeropenedstation]
+
+Triggered when the local player opens a crafting station.
+
+```lua
+RegisterNetEvent("sleepless_crafting:PlayerOpenedStation", function(benchId)
+    -- benchId: The ID of the crafting station that was opened
+    print("Player opened crafting station:", benchId)
+end)
+```
+
+### Parameters [#parameters]
+
+| Parameter | Type     | Description                                    |
+| --------- | -------- | ---------------------------------------------- |
+| `benchId` | `string` | The ID of the crafting station that was opened |
+
+***
+
+## sleepless\_crafting:PlayerClosedStation [#sleepless_craftingplayerclosedstation]
+
+Triggered when the local player closes a crafting station.
+
+```lua
+RegisterNetEvent("sleepless_crafting:PlayerClosedStation", function(benchId)
+    -- benchId: The ID of the crafting station that was closed
+    print("Player closed crafting station:", benchId)
+end)
+```
+
+### Parameters [#parameters-1]
+
+| Parameter | Type     | Description                                    |
+| --------- | -------- | ---------------------------------------------- |
+| `benchId` | `string` | The ID of the crafting station that was closed |
+
+### Example: Toggle HUD Visibility [#example-toggle-hud-visibility]
+
+```lua
+RegisterNetEvent("sleepless_crafting:PlayerOpenedStation", function(benchId)
+    -- Hide your custom HUD while crafting
+    exports.myHud:setVisible(false)
+end)
+
+RegisterNetEvent("sleepless_crafting:PlayerClosedStation", function(benchId)
+    -- Show your custom HUD again
+    exports.myHud:setVisible(true)
+end)
+```
+
+
+# Server Events (/docs/crafting/Events/Server)
+
+
+
+## sleepless\_crafting:FinishedCraft [#sleepless_craftingfinishedcraft]
+
+Triggered when a player successfully finishes crafting an item.
+
+```lua
+RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
+    -- identifier: The player's character identifier
+    -- itemName: The name of the crafted item
+    print(identifier .. " crafted: " .. itemName)
+end)
+```
+
+### Parameters [#parameters]
+
+| Parameter    | Type     | Description                           |
+| ------------ | -------- | ------------------------------------- |
+| `identifier` | `string` | The player's character identifier     |
+| `itemName`   | `string` | The name of the item that was crafted |
+
+### Example: Discord Logging [#example-discord-logging]
+
+```lua
+RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
+    -- Log to Discord
+    local embed = {
+        title = "Item Crafted",
+        description = string.format("**Player:** %s\n**Item:** %s", identifier, itemName),
+        color = 3066993
+    }
+    exports.yourLoggingResource:sendEmbed("crafting", embed)
+end)
+```
+
+### Example: Crafting XP System [#example-crafting-xp-system]
+
+```lua
+RegisterNetEvent("sleepless_crafting:FinishedCraft", function(identifier, itemName)
+    local src = source
+
+    -- Award XP based on item crafted
+    local xpRewards = {
+        ["bandage"] = 5,
+        ["WEAPON_PISTOL"] = 25,
+        ["WEAPON_SMG"] = 50,
+        ["WEAPON_ASSAULTRIFLE"] = 100,
+    }
+
+    local xp = xpRewards[itemName] or 10
+    exports.yourXPResource:addXP(src, "crafting", xp)
+end)
+```
+
+<Callout type="info">
+  This event fires on the server after the crafting process is fully complete and the item has been given to the player.
+</Callout>
+
+
+# Server Exports (/docs/crafting/exports/Server)
+
+
+
+## registerHook [#registerhook]
+
+Register a hook to customize behavior when players interact with crafting stations.
+
+```lua
+exports.sleepless_crafting:registerHook(hookName, callback)
+```
+
+### Parameters [#parameters]
+
+| Parameter  | Type       | Description                      |
+| ---------- | ---------- | -------------------------------- |
+| `hookName` | `string`   | The hook to register (`"open"`)  |
+| `callback` | `function` | The callback function to execute |
+
+### Available Hooks [#available-hooks]
+
+#### `open` [#open]
+
+Called when a player opens a crafting station. Allows you to customize or cancel the opening.
+
+```lua
+exports.sleepless_crafting:registerHook("open", function(src, bench)
+    -- src: player server ID
+    -- bench: the crafting station data
+
+    -- Return nil for default behavior
+    -- Return false to cancel opening
+    -- Return table with options to alter behavior
+
+    return nil
+end)
+```
+
+### Return Options [#return-options]
+
+When returning a table, you can specify the following options:
+
+| Option      | Type     | Description                             |
+| ----------- | -------- | --------------------------------------- |
+| `forceTier` | `number` | Override the bench tier for this player |
+
+### Example: VIP Tier Override [#example-vip-tier-override]
+
+```lua
+exports.sleepless_crafting:registerHook("open", function(src, bench)
+    local isVIP = CheckIfPlayerIsVIP(src) -- Your VIP check function
+
+    if isVIP then
+        -- VIP players always get max tier access
+        return { forceTier = 4 }
+    end
+
+    -- Non-VIP players get default behavior
+    return nil
+end)
+```
+
+### Example: Job-Based Access Control [#example-job-based-access-control]
+
+```lua
+exports.sleepless_crafting:registerHook("open", function(src, bench)
+    local Player = QBCore.Functions.GetPlayer(src)
+
+    -- Cancel if player is not on duty
+    if Player.PlayerData.job.name == "police" and not Player.PlayerData.job.onduty then
+        TriggerClientEvent('ox_lib:notify', src, {
+            title = 'Crafting',
+            description = 'You must be on duty to use this station',
+            type = 'error'
+        })
+        return false
+    end
+
+    return nil
+end)
+```
+
+<Callout type="warn">
+  Make sure to wrap your `registerHook` call in a `SetTimeout` to ensure the export is registered before you try to use it.
+</Callout>
+
+***
+
+## loadStationsForProperty [#loadstationsforproperty]
+
+Load crafting stations for a specific property. Useful for housing/property systems where stations are tied to specific locations.
+
+```lua
+exports.sleepless_crafting:loadStationsForProperty(src, propertyId)
+```
+
+### Parameters [#parameters-1]
+
+| Parameter    | Type             | Description                               |
+| ------------ | ---------------- | ----------------------------------------- |
+| `src`        | `number`         | The player server ID to load stations for |
+| `propertyId` | `string\|number` | The property identifier                   |
+
+### Example [#example]
+
+Call this export when a player enters a property to load any crafting stations associated with that property.
+
+```lua
+-- Example: When player enters a property
+AddEventHandler('yourPropertyResource:playerEnteredProperty', function(playerId, propertyId)
+    exports.sleepless_crafting:loadStationsForProperty(playerId, propertyId)
+end)
+```
+
+<Callout type="info">
+  The property integration is optional and requires customization in `bridge/properties/server.lua` to work with your specific property system.
+</Callout>
+
+### Custom Property Bridge [#custom-property-bridge]
+
+To integrate with your property system, edit `bridge/properties/server.lua`:
+
+```lua
+function properties.getPropertyId(src)
+    -- Example integration with a housing resource
+    local property = exports.yourHousingResource:getPlayerCurrentProperty(src)
+    if property then
+        return property.id
+    end
+    return nil
+end
+```
 
 
 # Client Exports (/docs/interact/exports/Client)
@@ -7747,210 +7747,6 @@ local pedPoint = exports.sleepless_pedmanager:addPed({
 </Callout>
 
 
-# Client Exports (/docs/props/exports/Client)
-
-
-
-Call these with `exports.sleepless_props`. Client props exist on this client. They are removed when the invoking resource stops, or when `sleepless_props` stops.
-
-***
-
-## registerPropType [#registerproptype]
-
-Register a prop type. Saved props and runtime props with that `type` call `onSpawn` and `onDespawn` on this client. Registering a type respawns props in the cells this client is streaming.
-
-```lua
-exports.sleepless_props:registerPropType({
-    label = 'Crate',
-    type = 'crate',
-    filter = {
-        [`prop_box_wood02a_pu`] = true,
-    },
-    onSpawn = function(propData)
-    end,
-    onDespawn = function(propData)
-    end,
-})
-```
-
-### PropTypeData [#proptypedata]
-
-| Property    | Type                              | Description                                                   |
-| ----------- | --------------------------------- | ------------------------------------------------------------- |
-| `label`     | `string?`                         | Label shown in the editor type list. Defaults to `type`       |
-| `type`      | `string`                          | Type stored on the prop                                       |
-| `filter`    | `table<number\|string, boolean>?` | When set, the editor only accepts these model names or hashes |
-| `onSpawn`   | `fun(propData: PropData)?`        | Called after the local object exists                          |
-| `onDespawn` | `fun(propData: PropData)?`        | Called before the local object is deleted                     |
-
-`static` is registered by default.
-
-***
-
-## registerRuntimeProps [#registerruntimeprops]
-
-Spawn one prop or a list on this client. Returns the ids assigned to them.
-
-```lua
-local ids = exports.sleepless_props:registerRuntimeProps({
-    {
-        model = 'prop_box_wood02a_pu',
-        pos = vec3(0.0, 0.0, 72.0),
-        rot = vec3(0.0, 0.0, 0.0),
-        interactType = 'sleepless_interact',
-        options = {
-            {
-                label = 'Open',
-                onSelect = function()
-                end,
-            },
-        },
-    },
-})
-```
-
-A single prop table is accepted as well as an array.
-
-| Property       | Type               | Description                                                     |
-| -------------- | ------------------ | --------------------------------------------------------------- |
-| `model`        | `string \| number` | Model name or hash                                              |
-| `pos`          | `vector3`          | World position                                                  |
-| `rot`          | `vector3?`         | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`               |
-| `id`           | `string?`          | Id to reuse. One is generated when omitted                      |
-| `type`         | `string?`          | Prop type. Defaults to `static`                                 |
-| `isFrozen`     | `boolean?`         | Defaults to `true`                                              |
-| `options`      | `table?`           | Options passed to `interactType`                                |
-| `interactType` | `string?`          | Export resource for `options`. Defaults to `sleepless_interact` |
-| `onSpawn`      | `function?`        | Called after spawn on this client                               |
-| `onDespawn`    | `function?`        | Called before despawn on this client                            |
-
-These props are not written to the database and are not sent to other players. They spawn in the routing bucket this client is streaming, and again when that cell loads.
-
-
-# Server Exports (/docs/props/exports/Server)
-
-
-
-Call these with `exports.sleepless_props`. The invoking resource owns the runtime props it registers. Stopping that resource deletes them.
-
-Props spawn for players streaming the cell in routing bucket 0. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
-
-***
-
-## register [#register]
-
-Create or replace one runtime prop. Returns the id.
-
-```lua
-local id = exports.sleepless_props:register({
-    id = 'crate-1',
-    model = 'prop_box_wood02a_pu',
-    pos = vec3(0.0, 0.0, 72.0),
-    rot = vec3(0.0, 0.0, 0.0),
-    metadata = { durability = 10 },
-})
-```
-
-Passing an `id` that this resource already registered replaces that prop. Fields you omit use their defaults. A new `pos` moves it between cells.
-
-| Property       | Type               | Description                                                                        |
-| -------------- | ------------------ | ---------------------------------------------------------------------------------- |
-| `model`        | `string \| number` | Model name or hash                                                                 |
-| `pos`          | `vector3`          | World position. The cell is derived from this                                      |
-| `rot`          | `vector3?`         | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`                                  |
-| `id`           | `string?`          | Stable id. One is generated when omitted. Reuse it to replace this resource's prop |
-| `type`         | `string?`          | Defaults to `static`                                                               |
-| `isFrozen`     | `boolean?`         | Defaults to `true`                                                                 |
-| `metadata`     | `table?`           | Replicated with the prop                                                           |
-| `options`      | `table?`           | Replicated option table. Functions are dropped                                     |
-| `interactType` | `string?`          | Client export used for `options`. Defaults to `sleepless_interact`                 |
-
-### Returns [#returns]
-
-| Type      | Description                                                                                                                                            |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `string?` | Assigned id. Nil when `options` is not a table, `model` is not a string or number, `pos` is not a `vector3`, or the export is not called by a resource |
-
-***
-
-## update [#update]
-
-Replace fields on a runtime prop this resource registered. A new `pos` moves the prop between cells.
-
-```lua
-local updated = exports.sleepless_props:update(id, {
-    pos = vec3(1.0, 0.0, 72.0),
-    metadata = { durability = 9 },
-})
-```
-
-`id`, `resource`, `object`, `cellId`, and `spawnToken` in the partial table are ignored. `cellId` is recalculated from `pos`. A `pos` or `rot` that is not a `vector3` keeps the current value.
-
-### Returns [#returns-1]
-
-| Type      | Description                                                                              |
-| --------- | ---------------------------------------------------------------------------------------- |
-| `boolean` | `true` when the prop belonged to the invoking resource and the partial table was applied |
-
-***
-
-## delete [#delete]
-
-Delete one runtime prop by id.
-
-```lua
-local deleted = exports.sleepless_props:delete(id)
-```
-
-### Returns [#returns-2]
-
-| Type      | Description                                            |
-| --------- | ------------------------------------------------------ |
-| `boolean` | `true` when the prop existed for the invoking resource |
-
-***
-
-## clear [#clear]
-
-Delete every runtime prop the invoking resource registered.
-
-```lua
-exports.sleepless_props:clear()
-```
-
-***
-
-## getProp [#getprop]
-
-Read one runtime prop owned by the invoking resource.
-
-```lua
-local prop = exports.sleepless_props:getProp(id)
-```
-
-### Returns [#returns-3]
-
-| Type     | Description                           |
-| -------- | ------------------------------------- |
-| `table?` | The stored prop, including `metadata` |
-
-***
-
-## setMetadata [#setmetadata]
-
-Replace the `metadata` table and replicate it.
-
-```lua
-local updated = exports.sleepless_props:setMetadata(id, { durability = 8 })
-```
-
-### Returns [#returns-4]
-
-| Type      | Description                                                                      |
-| --------- | -------------------------------------------------------------------------------- |
-| `boolean` | `true` when the prop belonged to the invoking resource and `metadata` is a table |
-
-
 # Client Exports (/docs/prompts/exports/Client)
 
 
@@ -8509,6 +8305,210 @@ exports.sleepless_prompts:addGlobalPlayer({
 ```lua
 exports.sleepless_prompts:removeGlobalPlayer('trade')
 ```
+
+
+# Client Exports (/docs/props/exports/Client)
+
+
+
+Call these with `exports.sleepless_props`. Client props exist on this client. They are removed when the invoking resource stops, or when `sleepless_props` stops.
+
+***
+
+## registerPropType [#registerproptype]
+
+Register a prop type. Saved props and runtime props with that `type` call `onSpawn` and `onDespawn` on this client. Registering a type respawns props in the cells this client is streaming.
+
+```lua
+exports.sleepless_props:registerPropType({
+    label = 'Crate',
+    type = 'crate',
+    filter = {
+        [`prop_box_wood02a_pu`] = true,
+    },
+    onSpawn = function(propData)
+    end,
+    onDespawn = function(propData)
+    end,
+})
+```
+
+### PropTypeData [#proptypedata]
+
+| Property    | Type                              | Description                                                   |
+| ----------- | --------------------------------- | ------------------------------------------------------------- |
+| `label`     | `string?`                         | Label shown in the editor type list. Defaults to `type`       |
+| `type`      | `string`                          | Type stored on the prop                                       |
+| `filter`    | `table<number\|string, boolean>?` | When set, the editor only accepts these model names or hashes |
+| `onSpawn`   | `fun(propData: PropData)?`        | Called after the local object exists                          |
+| `onDespawn` | `fun(propData: PropData)?`        | Called before the local object is deleted                     |
+
+`static` is registered by default.
+
+***
+
+## registerRuntimeProps [#registerruntimeprops]
+
+Spawn one prop or a list on this client. Returns the ids assigned to them.
+
+```lua
+local ids = exports.sleepless_props:registerRuntimeProps({
+    {
+        model = 'prop_box_wood02a_pu',
+        pos = vec3(0.0, 0.0, 72.0),
+        rot = vec3(0.0, 0.0, 0.0),
+        interactType = 'sleepless_interact',
+        options = {
+            {
+                label = 'Open',
+                onSelect = function()
+                end,
+            },
+        },
+    },
+})
+```
+
+A single prop table is accepted as well as an array.
+
+| Property       | Type               | Description                                                     |
+| -------------- | ------------------ | --------------------------------------------------------------- |
+| `model`        | `string \| number` | Model name or hash                                              |
+| `pos`          | `vector3`          | World position                                                  |
+| `rot`          | `vector3?`         | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`               |
+| `id`           | `string?`          | Id to reuse. One is generated when omitted                      |
+| `type`         | `string?`          | Prop type. Defaults to `static`                                 |
+| `isFrozen`     | `boolean?`         | Defaults to `true`                                              |
+| `options`      | `table?`           | Options passed to `interactType`                                |
+| `interactType` | `string?`          | Export resource for `options`. Defaults to `sleepless_interact` |
+| `onSpawn`      | `function?`        | Called after spawn on this client                               |
+| `onDespawn`    | `function?`        | Called before despawn on this client                            |
+
+These props are not written to the database and are not sent to other players. They spawn in the routing bucket this client is streaming, and again when that cell loads.
+
+
+# Server Exports (/docs/props/exports/Server)
+
+
+
+Call these with `exports.sleepless_props`. The invoking resource owns the runtime props it registers. Stopping that resource deletes them.
+
+Props spawn for players streaming the cell in routing bucket 0. Function callbacks are omitted from the client payload. Plain `options` and `metadata` tables are replicated.
+
+***
+
+## register [#register]
+
+Create or replace one runtime prop. Returns the id.
+
+```lua
+local id = exports.sleepless_props:register({
+    id = 'crate-1',
+    model = 'prop_box_wood02a_pu',
+    pos = vec3(0.0, 0.0, 72.0),
+    rot = vec3(0.0, 0.0, 0.0),
+    metadata = { durability = 10 },
+})
+```
+
+Passing an `id` that this resource already registered replaces that prop. Fields you omit use their defaults. A new `pos` moves it between cells.
+
+| Property       | Type               | Description                                                                        |
+| -------------- | ------------------ | ---------------------------------------------------------------------------------- |
+| `model`        | `string \| number` | Model name or hash                                                                 |
+| `pos`          | `vector3`          | World position. The cell is derived from this                                      |
+| `rot`          | `vector3?`         | World rotation. Defaults to `vec3(0.0, 0.0, 0.0)`                                  |
+| `id`           | `string?`          | Stable id. One is generated when omitted. Reuse it to replace this resource's prop |
+| `type`         | `string?`          | Defaults to `static`                                                               |
+| `isFrozen`     | `boolean?`         | Defaults to `true`                                                                 |
+| `metadata`     | `table?`           | Replicated with the prop                                                           |
+| `options`      | `table?`           | Replicated option table. Functions are dropped                                     |
+| `interactType` | `string?`          | Client export used for `options`. Defaults to `sleepless_interact`                 |
+
+### Returns [#returns]
+
+| Type      | Description                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `string?` | Assigned id. Nil when `options` is not a table, `model` is not a string or number, `pos` is not a `vector3`, or the export is not called by a resource |
+
+***
+
+## update [#update]
+
+Replace fields on a runtime prop this resource registered. A new `pos` moves the prop between cells.
+
+```lua
+local updated = exports.sleepless_props:update(id, {
+    pos = vec3(1.0, 0.0, 72.0),
+    metadata = { durability = 9 },
+})
+```
+
+`id`, `resource`, `object`, `cellId`, and `spawnToken` in the partial table are ignored. `cellId` is recalculated from `pos`. A `pos` or `rot` that is not a `vector3` keeps the current value.
+
+### Returns [#returns-1]
+
+| Type      | Description                                                                              |
+| --------- | ---------------------------------------------------------------------------------------- |
+| `boolean` | `true` when the prop belonged to the invoking resource and the partial table was applied |
+
+***
+
+## delete [#delete]
+
+Delete one runtime prop by id.
+
+```lua
+local deleted = exports.sleepless_props:delete(id)
+```
+
+### Returns [#returns-2]
+
+| Type      | Description                                            |
+| --------- | ------------------------------------------------------ |
+| `boolean` | `true` when the prop existed for the invoking resource |
+
+***
+
+## clear [#clear]
+
+Delete every runtime prop the invoking resource registered.
+
+```lua
+exports.sleepless_props:clear()
+```
+
+***
+
+## getProp [#getprop]
+
+Read one runtime prop owned by the invoking resource.
+
+```lua
+local prop = exports.sleepless_props:getProp(id)
+```
+
+### Returns [#returns-3]
+
+| Type     | Description                           |
+| -------- | ------------------------------------- |
+| `table?` | The stored prop, including `metadata` |
+
+***
+
+## setMetadata [#setmetadata]
+
+Replace the `metadata` table and replicate it.
+
+```lua
+local updated = exports.sleepless_props:setMetadata(id, { durability = 8 })
+```
+
+### Returns [#returns-4]
+
+| Type      | Description                                                                      |
+| --------- | -------------------------------------------------------------------------------- |
+| `boolean` | `true` when the prop belonged to the invoking resource and `metadata` is a table |
 
 
 # Server Exports (/docs/routing/exports/Server)
