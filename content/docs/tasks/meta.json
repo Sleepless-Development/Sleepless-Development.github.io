@@ -1,0 +1,9 @@
+{
+  "title": "Tasks",
+  "pages": [
+    "tasks",
+    "configuration",
+    "exports",
+    "events"
+  ]
+}
