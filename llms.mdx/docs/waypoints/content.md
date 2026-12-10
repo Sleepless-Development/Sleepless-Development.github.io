@@ -10,13 +10,13 @@ A 3D DUI waypoint and marker system for FiveM. Create customizable waypoints wit
 
 ## Features [#features]
 
-* 📍 **Two Waypoint Types** - Small markers and checkpoint-style beacons
-* 🎨 **Customizable Appearance** - Colors, icons, labels, and sizes
-* 📏 **Distance Display** - Automatic distance tracking to waypoints
-* ⏱️ **World Timers** - Pill, bar, chip, stack, dial, pie, donut, gauge, clock, dots, and signal plates that count down or follow your script
-* 🗺️ **Map Waypoint Sync** - Automatically creates a 3D marker at the player's map waypoint
-* 🖥️ **Server-side Support** - Create waypoints for specific players or globally from the server
-* ⚡ **Performance Optimized** - Efficient rendering with distance-based culling
+* **Two Waypoint Types** - Small markers and checkpoint-style beacons
+* **Customizable Appearance** - Colors, icons, labels, and sizes
+* **Distance Display** - Automatic distance tracking to waypoints
+* **World Timers** - Pill, bar, chip, stack, dial, pie, donut, gauge, clock, dots, and signal plates that count down or follow your script
+* **Map Waypoint Sync** - Automatically creates a 3D marker at the player's map waypoint
+* **Server-side Support** - Create waypoints for specific players or globally from the server
+* **Performance Optimized** - Efficient rendering with distance-based culling
 
 ## Dependencies [#dependencies]
 

@@ -276,7 +276,7 @@ exports.sleepless_prompts:setColor(nil)
 
 `setTheme` takes a look id that matches `web/themes/<id>.css`. Built-in: `modern`, `minimal`, `light`, `retro`, `cyber`, `vice`, `noir`, `industrial`, `fantasy`.
 
-The optional second argument, and `setColor`, set the HUD accent as `{ r, g, b, a }` (0–255). `setColor(nil)` restores the current theme's color from `config.themeColors`.
+The optional second argument, and `setColor`, set the HUD accent as `{ r, g, b, a }` (0-255). `setColor(nil)` restores the current theme's color from `config.themeColors`.
 
 See [Custom Themes](/docs/prompts/custom-themes).
 

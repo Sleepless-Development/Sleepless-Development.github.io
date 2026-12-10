@@ -10,22 +10,22 @@ A CS:GO-style lootbox/case opening system for FiveM with a polished React UI, we
 
 ## Features [#features]
 
-* 🎰 **CS:GO-style roller animation** - Smooth spinning animation
-* ⚖️ **Weight-based loot system** - Uses `ox_lib` selector for flexible drop rates
-* 👀 **Preview system** - Players can view case contents and drop chances before opening
-* 🎨 **Rarity system** - Visual rarity tiers (Common, Uncommon, Rare, Epic, Legendary)
-* 🔧 **Framework agnostic** - Supports ESX, QBCore, Qbox, and ox\_core out of the box
-* 📦 **Multiple inventory support** - Works with ox\_inventory, qb-inventory, and wasabi\_inventory
-* 🎁 **Metadata support** - Items can include custom metadata
-* 📝 **Config + Runtime API** - Define lootboxes in config or register them dynamically via exports
-* 🎀 **Bonus items** - Award hidden bonus items alongside the main reward (e.g., ammo with weapons)
-* 🔌 **Custom reward hooks** - Extensible hook system for custom reward types (vehicles, bank money, etc.)
+* **CS:GO-style roller animation** - Smooth spinning animation
+* **Weight-based loot system** - Uses `ox_lib` selector for flexible drop rates
+* **Preview system** - Players can view case contents and drop chances before opening
+* **Rarity system** - Visual rarity tiers (Common, Uncommon, Rare, Epic, Legendary)
+* **Framework agnostic** - Supports ESX, QBCore, Qbox, and ox\_core out of the box
+* **Multiple inventory support** - Works with sleepless\_inventory, ox\_inventory, qb-inventory, and wasabi\_inventory
+* **Metadata support** - Items can include custom metadata
+* **Config + Runtime API** - Define lootboxes in config or register them dynamically via exports
+* **Bonus items** - Award hidden bonus items alongside the main reward (e.g., ammo with weapons)
+* **Custom reward hooks** - Extensible hook system for custom reward types (vehicles, bank money, etc.)
 
 ## Dependencies [#dependencies]
 
 * [ox\_lib](https://github.com/overextended/ox_lib) (required)
 * A supported framework (ESX, QBCore, Qbox, or ox\_core)
-* A supported inventory system (ox\_inventory, qb-inventory, or wasabi\_inventory)
+* A supported inventory system (sleepless\_inventory, ox\_inventory, qb-inventory, or wasabi\_inventory)
 
 ## Installation [#installation]
 

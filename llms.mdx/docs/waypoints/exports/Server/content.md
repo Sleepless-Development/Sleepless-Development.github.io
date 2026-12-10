@@ -5,14 +5,14 @@
 All server-side exports for creating and managing waypoints that are synced to target client(s).
 
 <Callout type="info">
-  Server-created waypoints are automatically cleaned up when a player disconnects. Global waypoints (target `-1`) persist until explicitly removed.
+  Server-created waypoints and timers are removed when the calling resource stops, and for a player who disconnects. A target of `-1` applies to players who are already online.
 </Callout>
 
 ***
 
 ## create [#create]
 
-Creates a new waypoint for specific player(s) from the server. The waypoint will be synced to the target client(s) and rendered on their screen.
+Creates a new waypoint for specific player(s) from the server. The waypoint will be synced to the target client(s) and rendered on their screen. Removed when the calling resource stops.
 
 ```lua
 local id = exports.sleepless_waypoints:create(target, data)
@@ -497,7 +497,7 @@ end)
 
 ## createTimer [#createtimer]
 
-Creates a timer for one player, a list of players, or `-1` for everyone currently online.
+Creates a timer for one player, a list of players, or `-1` for everyone currently online. Removed when the calling resource stops.
 
 ```lua
 local id = exports.sleepless_waypoints:createTimer(target, data)

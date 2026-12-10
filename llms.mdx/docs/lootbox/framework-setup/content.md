@@ -10,7 +10,7 @@ Each framework handles usable items differently. This page explains how to confi
 
 ## How It Works [#how-it-works]
 
-When `config.registerUsableItems = true` (the default), sleepless\_lootbox automatically registers each lootbox as a usable item through the framework bridge. However, the item must still be **defined** in your inventory or framework's item list — the resource can only register the *use callback*, not create the item definition itself.
+When `config.registerUsableItems = true` (the default), sleepless\_lootbox automatically registers each lootbox as a usable item through the framework bridge. However, the item must still be **defined** in your inventory or framework's item list. The resource can only register the *use callback*, not create the item definition itself.
 
 <Tabs items="['ox_core / ox_inventory', 'QBCore / Qbox']">
   <Tab>
@@ -84,7 +84,7 @@ When `config.registerUsableItems = true` (the default), sleepless\_lootbox autom
     ```
 
     <Callout type="info">
-      Don't forget to also add item definitions for any **loot contents** (weapons, items, etc.) that your lootboxes can reward. Those items don't need `server.export` — only the case items do.
+      Don't forget to also add item definitions for any **loot contents** (weapons, items, etc.) that your lootboxes can reward. Those items don't need `server.export`. Only the case items do.
     </Callout>
 
     ### Resource Order [#resource-order]
@@ -182,7 +182,7 @@ When `config.registerUsableItems = true` (the default), sleepless\_lootbox autom
     ```
 
     <Callout type="info">
-      Don't forget to also add item definitions for any **loot contents** (weapons, items, etc.) that your lootboxes can reward. Those items don't need `useable = true` — only the case items do.
+      Don't forget to also add item definitions for any **loot contents** (weapons, items, etc.) that your lootboxes can reward. Those items don't need `useable = true`. Only the case items do.
     </Callout>
 
     ### Resource Order [#resource-order-1]
@@ -207,7 +207,7 @@ When `config.registerUsableItems = true` (the default), sleepless\_lootbox autom
 
 ## Reference File [#reference-file]
 
-The resource includes a `_items.lua` reference file in its root directory containing example item definitions for both ox\_inventory and QBCore/Qbox. This file is **not loaded at runtime** — it's purely for reference. Copy the relevant entries into your framework's item configuration.
+The resource includes a `_items.lua` reference file in its root directory containing example item definitions for both ox\_inventory and QBCore/Qbox. This file is **not loaded at runtime**. It's purely for reference. Copy the relevant entries into your framework's item configuration.
 
 ## Adding Custom Lootboxes [#adding-custom-lootboxes]
 

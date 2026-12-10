@@ -32,6 +32,6 @@ return config
 | `dynamicBuffer.speedThreshold`   | `number`  | `60`    | Miles per hour where streaming shrinks to the current cell                   |
 | `dynamicBuffer.restoreThreshold` | `number`  | `45`    | Miles per hour where the full buffer returns                                 |
 
-`restoreThreshold` must stay below `speedThreshold`. When it does not, the resource uses 15 mph under the shrink speed.
+`restoreThreshold` must stay below `speedThreshold`. When it does not, the resource uses 15 mph under the shrink speed. Speed is the vehicle's while the player is inside one, and the ped's otherwise. The client follows the `routing` state from `sleepless_routing`.
 
 `debug` only enables those log lines. There is no test command.

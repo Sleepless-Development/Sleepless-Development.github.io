@@ -18,20 +18,21 @@ local pedPoint = exports.sleepless_pedmanager:addPed(data)
 
 ### PedConfig Properties [#pedconfig-properties]
 
-| Property          | Type                     | Required | Description                                                                                                                                    |
-| ----------------- | ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model`           | `string \| number`       | Yes      | A hash or string for the ped model                                                                                                             |
-| `coords`          | `vec4 \| vec4[]`         | Yes      | The coordinates/heading where the ped(s) will be located                                                                                       |
-| `scenario`        | `string`                 | No       | The name of a scenario for the ped to play when spawned                                                                                        |
-| `animation`       | `table`                  | No       | Animation data (see below)                                                                                                                     |
-| `prop`            | `table`                  | No       | Prop attachment data (see below)                                                                                                               |
-| `targetOptions`   | `table`                  | No       | An array of [ox\_target options](https://overextended.dev/ox_target)                                                                           |
-| `interactOptions` | `table`                  | No       | A [sleepless\_interact Option or array of Options](/docs/interact/interact-options)                                                            |
-| `promptOptions`   | `table`                  | No       | A [sleepless\_prompts entry or array of entries](/docs/prompts/prompt-options). Registered on the ped while it is spawned                      |
-| `promptSettings`  | `table`                  | No       | Optional [world target settings](/docs/prompts/exports/Client#world-targets): `position`, `layout`, `separator`, `offset`, `order`, `distance` |
-| `renderDistance`  | `number`                 | No       | Distance from the player at which the ped spawns                                                                                               |
-| `onSpawn`         | `function(ped?: number)` | No       | Callback called right **after** the ped is spawned                                                                                             |
-| `onDespawn`       | `function(ped?: number)` | No       | Callback called right **before** the ped is despawned                                                                                          |
+| Property          | Type                                                                                             | Required | Description                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`           | `string \| number`                                                                               | Yes      | A hash or string for the ped model                                                                                                             |
+| `coords`          | `vector4 \| vector4[] \| vector3 \| { x: number, y: number, z: number, w?: number } \| number[]` | Yes      | Spawn coordinates. A plain `{x, y, z}` table or a `[x, y, z, w]` array is accepted                                                             |
+| `heading`         | `number`                                                                                         | No       | Facing used when a coord has no `w`                                                                                                            |
+| `scenario`        | `string`                                                                                         | No       | The name of a scenario for the ped to play when spawned                                                                                        |
+| `animation`       | `table`                                                                                          | No       | Animation data (see below)                                                                                                                     |
+| `prop`            | `table`                                                                                          | No       | Prop attachment data (see below)                                                                                                               |
+| `targetOptions`   | `table`                                                                                          | No       | An array of [ox\_target options](https://overextended.dev/ox_target)                                                                           |
+| `interactOptions` | `table`                                                                                          | No       | A [sleepless\_interact Option or array of Options](/docs/interact/interact-options)                                                            |
+| `promptOptions`   | `table`                                                                                          | No       | A [sleepless\_prompts entry or array of entries](/docs/prompts/prompt-options). Registered on the ped while it is spawned                      |
+| `promptSettings`  | `table`                                                                                          | No       | Optional [world target settings](/docs/prompts/exports/Client#world-targets): `position`, `layout`, `separator`, `offset`, `order`, `distance` |
+| `renderDistance`  | `number`                                                                                         | No       | Distance from the player at which the ped spawns                                                                                               |
+| `onSpawn`         | `function(ped?: number)`                                                                         | No       | Callback called right **after** the ped is spawned                                                                                             |
+| `onDespawn`       | `function(ped?: number)`                                                                         | No       | Callback called right **before** the ped is despawned                                                                                          |
 
 ### Animation Properties [#animation-properties]
 
@@ -57,7 +58,7 @@ local pedPoint = exports.sleepless_pedmanager:addPed(data)
 | `ox_lib point \| ox_lib point[]` | Returns a single `ox_lib` point if one coordinate was provided, or an array of points if multiple coordinates were provided |
 
 <Callout type="info">
-  Use either `scenario` **or** `animation` — not both. If both are provided, the scenario will be used.
+  Use either `scenario` **or** `animation`, not both. If both are provided, the scenario will be used.
 </Callout>
 
 ### Example: Basic Ped with Target Options [#example-basic-ped-with-target-options]

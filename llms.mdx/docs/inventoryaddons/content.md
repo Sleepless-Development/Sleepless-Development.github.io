@@ -10,9 +10,9 @@ Addon modules for ox\_inventory and sleepless\_inventory. Back items, drag craft
 
 ## Features [#features]
 
-* 🎒 **Back Items** - Attach items to player models with customizable bone positions and rotations
-* 🔨 **Drag Craft** - Simple crafting system using inventory drag-and-drop mechanics
-* 📦 **Item Carry** - Automatic item carrying with animations and prop attachments
+* **Back Items** - Attach items to player models with customizable bone positions and rotations
+* **Drag Craft** - Simple crafting system using inventory drag-and-drop mechanics
+* **Item Carry** - Automatic item carrying with animations and prop attachments
 
 ## Dependencies [#dependencies]
 
@@ -61,9 +61,9 @@ Addon modules for ox\_inventory and sleepless\_inventory. Back items, drag craft
 
     Each addon has its own configuration file in its respective subfolder. See the individual addon pages for details:
 
-    * [Back Items](/docs/inventoryaddons/back-items) — `backitems/config.lua`
-    * [Drag Craft](/docs/inventoryaddons/drag-craft) — `dragcraft/config.lua`
-    * [Item Carry](/docs/inventoryaddons/item-carry) — `itemcarry/config.lua`
+    * [Back Items](/docs/inventoryaddons/back-items): `backitems/config.lua`
+    * [Drag Craft](/docs/inventoryaddons/drag-craft): `dragcraft/config.lua`
+    * [Item Carry](/docs/inventoryaddons/item-carry): `itemcarry/config.lua`
   </div>
 </div>
 
@@ -88,7 +88,7 @@ Addon modules for ox\_inventory and sleepless\_inventory. Back items, drag craft
     Automatically attach props and play animations when players receive specific items. Includes options for vehicle blocking and walk-only mode for realistic item carrying behavior.
 
     <Callout type="info">
-      Each addon can be configured independently. You only need to set up the addons you want to use — unused addons can be left with their default (empty) configurations.
+      Each addon can be configured independently. You only need to set up the addons you want to use. Unused addons can be left with their default (empty) configurations.
     </Callout>
   </div>
 </div>

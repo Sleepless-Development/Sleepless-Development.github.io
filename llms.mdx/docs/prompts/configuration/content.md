@@ -64,7 +64,7 @@ return config
 | `iconSize`              | `number`                                          | `2.4`             | Icon size in `rem` (`1rem` = 1% of viewport height)                                             |
 | `versionCheckEnabled`   | `boolean`                                         | `true`            | GitHub version check on the server                                                              |
 | `theme`                 | `string`                                          | `'modern'`        | Visual look. Must match a file in `web/themes/<id>.css`                                         |
-| `themeColors`           | `table`                                           | see above         | Per-theme RGBA accent `{ r, g, b, a }` (0–255)                                                  |
+| `themeColors`           | `table`                                           | see above         | Per-theme RGBA accent `{ r, g, b, a }` (0-255)                                                  |
 | `themeColor`            | `number[] \| nil`                                 | `nil`             | Optional global accent override. When set, every theme uses this color instead of `themeColors` |
 
 ## Icon styles [#icon-styles]

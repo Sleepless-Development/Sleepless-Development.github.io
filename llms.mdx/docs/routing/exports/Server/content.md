@@ -32,11 +32,11 @@ local state = exports.sleepless_routing:getPlayerBucket(playerId)
 
 | Field           | Type            | Description                              |
 | --------------- | --------------- | ---------------------------------------- |
-| `currentBucket` | `number \| nil` | Replicated `currentBucket` state         |
-| `oldBucket`     | `number \| nil` | Replicated `oldBucket` state             |
+| `currentBucket` | `number \| nil` | `routing.bucket`                         |
+| `oldBucket`     | `number \| nil` | `routing.previous`                       |
 | `bucket`        | `number`        | Live value from `GetPlayerRoutingBucket` |
 
-`currentBucket` is the last bucket this resource published. `bucket` is the routing bucket the game is using right now.
+`currentBucket` is the last bucket this resource published on `routing`. `bucket` is the routing bucket the game is using right now.
 
 ### Example [#example]
 
@@ -53,7 +53,7 @@ print(state.currentBucket, state.oldBucket, state.bucket)
 
 Moves a player into a bucket. The vehicle they are sitting in moves with them, including the other players in that vehicle and any non-player peds in its seats. Objects attached to the ped move too.
 
-Replicates `oldBucket`, `currentBucket`, and `currentBucketName` on that player. `currentBucketName` is the registered name, or `nil` for buckets `0` and `1`.
+Replicates `routing` on that player. `routing.name` is the registered name, or `nil` for buckets `0` and `1`. `routing.previous` is the bucket they left.
 
 ```lua
 local ok = exports.sleepless_routing:addPlayerToBucket(playerId, bucket, force)
@@ -270,7 +270,7 @@ local name = state and exports.sleepless_routing:getBucketName(state.bucket)
 
 ## removeBucketId [#removebucketid]
 
-Forgets a registered name. The numeric bucket is not deleted, and players still inside it stay there. Their `currentBucketName` state is cleared.
+Forgets a registered name. The numeric bucket is not deleted, and players still inside it stay there. Their `routing.name` is cleared.
 
 A later `requestBucketId` with the same name allocates a new id.
 

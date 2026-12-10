@@ -248,7 +248,7 @@ When you create a new lootbox in `config.lua`, you need to add a matching item d
 
 ## Reference File [#reference-file]
 
-The resource includes a `_items.lua` reference file in its root directory containing example item definitions for both ox\_inventory and qb-inventory. This file is **not loaded at runtime** — it's purely for reference.
+The resource includes a `_items.lua` reference file in its root directory containing example item definitions for both ox\_inventory and qb-inventory. This file is **not loaded at runtime**. It's purely for reference.
 
 ## Troubleshooting [#troubleshooting]
 
