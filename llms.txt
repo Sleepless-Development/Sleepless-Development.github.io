@@ -1,6 +1,7 @@
 # Docs
 
 - [Introduction](/docs)
+- [UI Theming](/docs/ui-theming): Set one shared accent color across Sleepless interfaces, with optional per-resource overrides.
 
 - **Free Resources**
 - Interact

@@ -5,447 +5,52 @@
 Welcome to Sleepless! This is the official documentation for resources developed by the Sleepless dev team.
 
 
-# Configuration (/docs/gizmo/configuration)
+# UI Theming (/docs/ui-theming)
 
 
 
-The configuration file is `config.lua` in the resource root. These values are the defaults for every `useGizmo` call. A single call can override them. See [Call Options](/docs/gizmo/options).
+Sleepless UI resources can use one accent color across the server. Set the shared color in `server.cfg` before starting the resources:
 
-`Config.debug` registers `/testGizmo`. Leave it `false` on a live server. The command lets any player spawn a prop.
-
-## Editor [#editor]
-
-```lua
-Config.camera = 'orbit'
-Config.mode = 'translate'
-Config.space = 'world'
-Config.pivot = 'center'
-Config.gizmoSize = 0.5
-Config.enableScale = false
+```ini
+setr sleepless:ui:primary "#31a4fc"
 ```
 
-| Option        | Type                                     | Default       | Description                                                                                                                                                                        |
-| ------------- | ---------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `camera`      | `'gameplay'` \| `'orbit'`                | `'orbit'`     | `orbit` takes a scripted camera. Drag empty space to orbit, and scroll to zoom. `gameplay` keeps the player camera. `G` releases the cursor so they can look.                      |
-| `mode`        | `'translate'` \| `'rotate'` \| `'scale'` | `'translate'` | Mode when the gizmo opens. `scale` is ignored unless `enableScale` is true.                                                                                                        |
-| `space`       | `'world'` \| `'local'`                   | `'world'`     | `world` aligns the handles to the world. `local` aligns them to the entity.                                                                                                        |
-| `pivot`       | `'origin'` \| `'center'`                 | `'center'`    | `center` uses the model bounding box and rotates around that point. `origin` sits on the entity position scripts already save. The returned `position` is still the entity origin. |
-| `gizmoSize`   | `number`                                 | `0.5`         | Screen-space size of the handles.                                                                                                                                                  |
-| `enableScale` | `boolean`                                | `false`       | Shows scale mode on `S`. Scale does not affect collisions and resets once physics run.                                                                                             |
+Use any six-digit RGB hex color. The leading `#` is optional. The `setr` command replicates the convar to clients.
 
-## Camera Orbit [#camera-orbit]
+## Override one resource [#override-one-resource]
 
-Used only when the camera mode is `orbit`.
+Set a resource-specific convar to give one UI its own color:
 
-```lua
-Config.orbit = {
-    minRadius = 1.5,
-    maxRadius = 25.0,
-    zoomStep = 0.75,
-    sensitivity = 0.005,
-    blend = 250,
-}
+```ini
+setr sleepless:ui:primary "#31a4fc"
+setr sleepless_inventory:ui:primary "#e87935"
+setr sleepless_housing:ui:primary "#a78bfa"
 ```
 
-| Option        | Type     | Default | Description                                                |
-| ------------- | -------- | ------- | ---------------------------------------------------------- |
-| `minRadius`   | `number` | `1.5`   | Closest the orbit camera can sit, in metres.               |
-| `maxRadius`   | `number` | `25.0`  | Farthest the orbit camera can sit, in metres.              |
-| `zoomStep`    | `number` | `0.75`  | Metres added or removed per scroll step.                   |
-| `sensitivity` | `number` | `0.005` | Mouse drag sensitivity.                                    |
-| `blend`       | `number` | `250`   | Milliseconds to blend into and out of the scripted camera. |
-
-## Highlight [#highlight]
-
-Objects get an outline. Peds are faded with `pedAlpha`. `SetEntityDrawOutline` is not used on a ped.
-
-```lua
-Config.outlineColor = { r = 255, g = 255, b = 255, a = 255 }
-Config.outlineShader = 0
-Config.pedAlpha = 200
-```
-
-| Option          | Type             | Default | Description                                      |
-| --------------- | ---------------- | ------- | ------------------------------------------------ |
-| `outlineColor`  | `{ r, g, b, a }` | white   | Outline colour. Each channel is `0` to `255`.    |
-| `outlineShader` | `number`         | `0`     | `0` is a hard edge. `1` is a softer filled edge. |
-| `pedAlpha`      | `number`         | `200`   | Ped alpha while the gizmo is open. `0` to `255`. |
-
-## Movement Limits And Physics [#movement-limits-and-physics]
-
-```lua
-Config.freezeEntity = true
-Config.freezePlayer = false
-Config.disableCollision = false
-Config.playerCanMove = false
-Config.requestControl = true
-```
-
-| Option             | Type      | Default | Description                                                                   |
-| ------------------ | --------- | ------- | ----------------------------------------------------------------------------- |
-| `freezeEntity`     | `boolean` | `true`  | Freeze the entity while editing, then restore the freeze state it had before. |
-| `freezePlayer`     | `boolean` | `false` | Freeze the player ped for the edit.                                           |
-| `disableCollision` | `boolean` | `false` | Turn entity collision off for the edit, then turn it back on.                 |
-| `playerCanMove`    | `boolean` | `false` | When `false`, movement controls are blocked so `W` does not walk.             |
-| `requestControl`   | `boolean` | `true`  | Request network control before editing a networked entity.                    |
-
-`distanceLimit` and `bounds` are per call. They are not config keys. See [Call Options](/docs/gizmo/options#bounds).
-
-## Controls [#controls]
-
-```lua
-Config.enableCancel = true
-Config.snapToGround = true
-Config.enableSnapToggle = true
-Config.enableCopy = true
-Config.snapEnabled = false
-Config.translationSnap = 0.25
-Config.rotationSnap = 15
-Config.scaleSnap = 0.1
-```
-
-| Option             | Type      | Default | Description                                                              |
-| ------------------ | --------- | ------- | ------------------------------------------------------------------------ |
-| `enableCancel`     | `boolean` | `true`  | `Esc` restores the entity to the transform it had when the gizmo opened. |
-| `snapToGround`     | `boolean` | `true`  | Show the ground-snap control.                                            |
-| `enableSnapToggle` | `boolean` | `true`  | Show the snap toggle.                                                    |
-| `enableCopy`       | `boolean` | `true`  | Show the copy control. Copies `vec3` position and `vec3` rotation.       |
-| `snapEnabled`      | `boolean` | `false` | Start with snap already on.                                              |
-| `translationSnap`  | `number`  | `0.25`  | Snap step in metres while snap is on.                                    |
-| `rotationSnap`     | `number`  | `15`    | Snap step in degrees while snap is on.                                   |
-| `scaleSnap`        | `number`  | `0.1`   | Scale snap step while snap is on.                                        |
-
-## HUD [#hud]
-
-When `sleepless_prompts` is started and `prompts` is not `false`, the controls use a prompt strip. Otherwise they use ox\_lib text UI, which also prints the live position and rotation when `showCoords` is true.
-
-```lua
-Config.prompts = true
-Config.promptPosition = 'bottom-center'
-Config.promptLayout = 'row'
-Config.textUiPosition = 'right-center'
-Config.showCoords = true
-```
-
-| Option           | Type                  | Default           | Description                                                                                   |
-| ---------------- | --------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
-| `prompts`        | `boolean`             | `true`            | Use sleepless\_prompts when that resource is started. `false` always uses text UI.            |
-| `promptPosition` | `string`              | `'bottom-center'` | Prompt slot. See [Prompts](/docs/prompts).                                                    |
-| `promptLayout`   | `'row'` \| `'column'` | `'row'`           | Prompt layout.                                                                                |
-| `textUiPosition` | `string`              | `'right-center'`  | ox\_lib text UI position when prompts are not showing.                                        |
-| `showCoords`     | `boolean`             | `true`            | Include position and rotation in the text UI. The prompt strip does not repeat these numbers. |
-
-## Debug [#debug]
-
-```lua
-Config.debug = false
-```
-
-| Option  | Type      | Default | Description                                                 |
-| ------- | --------- | ------- | ----------------------------------------------------------- |
-| `debug` | `boolean` | `false` | Register `/testGizmo`. Do not enable this on a live server. |
-
-
-# Object Gizmo (/docs/gizmo)
-
-
-
-
-
-A drop-in 3D gizmo for moving, rotating, and optionally scaling entities. `exports.object_gizmo:useGizmo(entity)` blocks until the player finishes and returns `handle`, `position`, and `rotation`.
-
-<ResourceLinks repo="https://github.com/DemiAutomatic/object_gizmo" />
-
-<Callout type="info">
-  Keep the resource folder named `object_gizmo`. Existing scripts that call `exports.object_gizmo:useGizmo` keep working. `cancelled` and `confirmed` are extra result fields and are safe to ignore.
-</Callout>
-
-## Features [#features]
-
-* Translate, rotate, and optional scale handles drawn with Three.js
-* Gameplay camera, or a scripted orbit camera, chosen per call
-* World or local space
-* Handles on the entity origin, or on the model bounds center
-* Snap to ground, grid snap, and copy the transform to the clipboard
-* Distance limit and an ox\_lib zone bounds limit
-* Control strip uses [sleepless\_prompts](/docs/prompts) when that resource is running, and ox\_lib text UI otherwise
-* Outline on objects, and a fade on peds
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/communityox/ox_lib) (required)
-* [sleepless\_prompts](/docs/prompts) (optional)
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download a [release](https://github.com/DemiAutomatic/object_gizmo/releases) or clone the repository. The gizmo UI is the built `web/dist` folder. You do not need to build it unless you change `web/src`.
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `object_gizmo` folder in your server's resources directory.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add the following to your `server.cfg`, after `ox_lib`:
-
-    ```bash
-    ensure ox_lib
-    ensure object_gizmo
-    ```
-
-    Start `sleepless_prompts` as well if you want the prompt strip. It is not a dependency.
-  </div>
-
-  <div className="fd-step">
-    ### Configure the Resource [#configure-the-resource-step]
-
-    Edit `config.lua` for the defaults every call inherits. See [Configuration](/docs/gizmo/configuration). Pass a table to `useGizmo` when one placement needs different settings. See [Call Options](/docs/gizmo/options).
-  </div>
-</div>
-
-## Quick Start [#quick-start]
-
-```lua
-local result = exports.object_gizmo:useGizmo(entity)
-
-if result.confirmed then
-    print(result.position, result.rotation)
-end
-```
-
-A number as the second argument is a distance limit, in metres, measured from the entity origin when the gizmo opened:
-
-```lua
-local result = exports.object_gizmo:useGizmo(entity, 2.5)
-```
-
-Switch the camera for a single call without changing `config.lua`:
-
-```lua
-exports.object_gizmo:useGizmo(entity, { camera = 'gameplay' })
-exports.object_gizmo:useGizmo(entity, { camera = 'orbit' })
-```
-
-## Controls [#controls]
-
-Players can rebind these under Settings, Key Bindings, FiveM.
-
-| Key      | Action                                             |
-| -------- | -------------------------------------------------- |
-| W        | Translate                                          |
-| R        | Rotate                                             |
-| S        | Scale, when scale is enabled for that call         |
-| Q        | World / local                                      |
-| Left Alt | Snap to ground                                     |
-| G        | Release the cursor so the gameplay camera can look |
-| X        | Toggle snap                                        |
-| C        | Copy the transform                                 |
-| Enter    | Finish                                             |
-| Esc      | Cancel and restore                                 |
-
-G is not used while the camera mode is `orbit`. Drag empty space to orbit, and scroll to zoom.
-
-Enter from the chat command that opened the gizmo is ignored. Press Enter again after the gizmo is open to finish.
-
-## Test Command [#test-command]
-
-`/testGizmo` is registered only when `Config.debug` is `true`. Leave that off on a live server. The command spawns a prop, or a ped, in front of the player.
-
-```lua
-/testGizmo
-/testGizmo prop_bench_01a
-/testGizmo ped
-/testGizmo ped a_f_y_business_01
-/testGizmo orbit
-/testGizmo orbit ped
-/testGizmo gameplay prop_barrier_work05
-```
-
-## Locales [#locales]
-
-Set the language with the `ox:locale` convar, for example `setr ox:locale "de"`.
-
-Available: `cs`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `pt-br`, `ru`, `sv`, `tr`.
-
-## Support [#support]
-
-If you need help or have questions:
-
-* [Discord](https://discord.gg/A2bDPbfgNP)
-* [GitHub Issues](https://github.com/DemiAutomatic/object_gizmo/issues)
-
-
-# Call Options (/docs/gizmo/options)
-
-
-
-Pass a table as the second argument of `useGizmo` to override [config.lua](/docs/gizmo/configuration) for that edit only. Omitted keys keep the config value.
-
-A number is shorthand for `distanceLimit`:
-
-```lua
-exports.object_gizmo:useGizmo(entity, 2.5)
-```
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    camera = 'orbit',
-    pivot = 'center',
-    enableScale = true,
-    distanceLimit = 4.0,
-})
-```
-
-## Editor [#editor]
-
-| Option            | Type                                     | Description                                                                 |
-| ----------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
-| `camera`          | `'gameplay'` \| `'orbit'`                | Camera for this edit.                                                       |
-| `mode`            | `'translate'` \| `'rotate'` \| `'scale'` | Starting mode.                                                              |
-| `space`           | `'world'` \| `'local'`                   | `relative` is accepted and treated as `local`.                              |
-| `pivot`           | `'origin'` \| `'center'`                 | Where the handles sit. The returned position is always the entity origin.   |
-| `enableScale`     | `boolean`                                | Allow scale mode on this call.                                              |
-| `enableRotate`    | `boolean`                                | Allow rotate mode. Default `true`.                                          |
-| `enableTranslate` | `boolean`                                | Allow translate mode. Default `true`.                                       |
-| `gizmoSize`       | `number`                                 | Handle size.                                                                |
-| `axes`            | `{ x, y, z }`                            | GTA axes. `z = false` hides the vertical handle. Missing axes stay visible. |
-
-## Orbit [#orbit]
-
-`orbit` is merged over `Config.orbit`. Set only the fields this call should change.
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    camera = 'orbit',
-    orbit = {
-        minRadius = 2.0,
-        maxRadius = 8.0,
-        zoomStep = 0.5,
-    },
-})
-```
-
-| Field         | Type     | Description                         |
-| ------------- | -------- | ----------------------------------- |
-| `minRadius`   | `number` | Closest orbit distance, in metres.  |
-| `maxRadius`   | `number` | Farthest orbit distance, in metres. |
-| `zoomStep`    | `number` | Scroll step, in metres.             |
-| `sensitivity` | `number` | Drag sensitivity.                   |
-| `blend`       | `number` | Camera blend, in milliseconds.      |
-
-## Bounds [#bounds]
-
-`bounds` keeps the entity origin inside a volume. The check is that zone's `contains`, so a rotated box and a poly thickness behave the same as they do elsewhere in ox\_lib.
-
-Pass a zone you already created:
-
-```lua
-local room = lib.zones.box({
-    coords = vec3(100.0, 200.0, 30.0),
-    size = vec3(4.0, 4.0, 3.0),
-    rotation = 45,
-})
-
-exports.object_gizmo:useGizmo(entity, {
-    bounds = room,
-})
-```
-
-Or pass a definition. It uses the same fields as `lib.zones.box`, `lib.zones.sphere`, or `lib.zones.poly`, plus `type`. The temporary zone is removed when the gizmo closes. A zone you created yourself is left in place.
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    bounds = {
-        type = 'sphere',
-        coords = GetEntityCoords(entity),
-        radius = 3.0,
-        debug = true,
-    },
-})
-```
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    bounds = {
-        type = 'poly',
-        points = {
-            vec3(100.0, 200.0, 30.0),
-            vec3(104.0, 200.0, 30.0),
-            vec3(104.0, 204.0, 30.0),
-            vec3(100.0, 204.0, 30.0),
-        },
-        thickness = 4.0,
-    },
-})
-```
-
-`debug = true` on a definition draws the zone for the edit.
-
-If the entity starts outside the zone, and the zone center is inside, the entity is pulled to the edge when the gizmo opens. Dragging past the edge stops on it. The prompt shows the limit. `distanceLimit` still applies, and the entity has to satisfy both.
-
-<Callout type="info">
-  Bounds constrain the entity origin, which is the `position` you get back. With `pivot = 'center'`, the handles can stop before the zone edge by the distance from the origin to the model center.
-</Callout>
-
-## Distance [#distance]
-
-| Option          | Type      | Description                                                                               |
-| --------------- | --------- | ----------------------------------------------------------------------------------------- |
-| `distanceLimit` | `number`  | Max metres from `origin`. `0` or omitting it disables the limit.                          |
-| `origin`        | `vector3` | Point the distance is measured from. Default is the entity position when the gizmo opens. |
-
-## Highlight And Physics [#highlight-and-physics]
-
-| Option             | Type             | Description                                                  |
-| ------------------ | ---------------- | ------------------------------------------------------------ |
-| `outline`          | `boolean`        | Draw the outline. Default `true`. Peds fade instead.         |
-| `outlineColor`     | `{ r, g, b, a }` | Outline colour for this call.                                |
-| `outlineShader`    | `number`         | `0` hard edge, `1` softer edge.                              |
-| `pedAlpha`         | `number`         | Ped alpha while editing.                                     |
-| `freezeEntity`     | `boolean`        | Freeze the entity, then restore the previous freeze state.   |
-| `freezePlayer`     | `boolean`        | Freeze the player ped.                                       |
-| `disableCollision` | `boolean`        | Disable entity collision for the edit, then turn it back on. |
-| `playerCanMove`    | `boolean`        | Allow the player to walk while the gizmo is open.            |
-| `requestControl`   | `boolean`        | Request network control of a networked entity.               |
-
-## Controls And HUD [#controls-and-hud]
-
-| Option             | Type                  | Description                                                                      |
-| ------------------ | --------------------- | -------------------------------------------------------------------------------- |
-| `enableCancel`     | `boolean`             | `Esc` cancels and can restore the entity.                                        |
-| `restoreOnCancel`  | `boolean`             | Put the entity back when the edit is cancelled. Default `true`.                  |
-| `snapToGround`     | `boolean`             | Show ground snap.                                                                |
-| `enableSnapToggle` | `boolean`             | Show the snap toggle.                                                            |
-| `snap`             | `boolean`             | Start with snap on. Matches `Config.snapEnabled`.                                |
-| `translationSnap`  | `number`              | Metres while snap is on.                                                         |
-| `rotationSnap`     | `number`              | Degrees while snap is on.                                                        |
-| `scaleSnap`        | `number`              | Scale step while snap is on.                                                     |
-| `enableCopy`       | `boolean`             | Show the copy control.                                                           |
-| `prompts`          | `boolean`             | Use sleepless\_prompts for this call when it is started. `false` forces text UI. |
-| `promptPosition`   | `string`              | Prompt slot for this call.                                                       |
-| `promptLayout`     | `'row'` \| `'column'` | Prompt layout for this call.                                                     |
-| `textUiPosition`   | `string`              | Text UI position for this call.                                                  |
-| `showCoords`       | `boolean`             | Print position and rotation in the text UI.                                      |
-
-## onChange [#onchange]
-
-Called while the entity is moving. `confirmed` is `false` until the player finishes. Errors in the callback are caught and do not close the gizmo.
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    onChange = function(update)
-        print(update.position)
-    end,
-})
-```
+The resource name must match its running name. A resource-specific value takes priority over the shared value. If the override is empty or unset, the shared color applies. If both are unset or invalid, that resource keeps its existing config or theme color.
+
+Restart the affected resources after changing convars. Existing NUI and DUI pages read the color when they load.
+
+## Supported interfaces [#supported-interfaces]
+
+| Resource                 | Themed interface                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `sleepless_interact`     | Interaction display, when `config.syncAccent` is `true`. `config.themeColor` still wins |
+| `sleepless_lootbox`      | Lootbox accent                                                                          |
+| `sleepless_prompts`      | Prompt HUD                                                                              |
+| `sleepless_tasks`        | Tracker and guide sprite                                                                |
+| `sleepless_waypoints`    | Default waypoint and timer colors                                                       |
+| `sleepless_crafting`     | Crafting UI                                                                             |
+| `sleepless_fishing`      | Fishing UI                                                                              |
+| `sleepless_housing`      | Furniture UI and housing tablet                                                         |
+| `sleepless_inventory`    | Inventory UI                                                                            |
+| `sleepless_licensetests` | License test terminal                                                                   |
+| `sleepless_mining`       | Mining UI                                                                               |
+| `sleepless_salvaging`    | Salvaging UI                                                                            |
+| `sleepless_skills`       | Skills UI, including the phone app                                                      |
+| `sleepless_woodcutting`  | Woodcutting UI                                                                          |
+
+The convar controls the primary accent. Intentional colors such as errors, loot rarity, white action icons, and explicitly supplied waypoint or timer colors keep their meaning. Resources that only display ox\_lib menus use ox\_lib's own theme settings.
 
 
 # Configuration (/docs/crafting/configuration)
@@ -1522,6 +1127,449 @@ To add a new station type:
         },
     }
 }
+```
+
+
+# Configuration (/docs/gizmo/configuration)
+
+
+
+The configuration file is `config.lua` in the resource root. These values are the defaults for every `useGizmo` call. A single call can override them. See [Call Options](/docs/gizmo/options).
+
+`Config.debug` registers `/testGizmo`. Leave it `false` on a live server. The command lets any player spawn a prop.
+
+## Editor [#editor]
+
+```lua
+Config.camera = 'orbit'
+Config.mode = 'translate'
+Config.space = 'world'
+Config.pivot = 'center'
+Config.gizmoSize = 0.5
+Config.enableScale = false
+```
+
+| Option        | Type                                     | Default       | Description                                                                                                                                                                        |
+| ------------- | ---------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `camera`      | `'gameplay'` \| `'orbit'`                | `'orbit'`     | `orbit` takes a scripted camera. Drag empty space to orbit, and scroll to zoom. `gameplay` keeps the player camera. `G` releases the cursor so they can look.                      |
+| `mode`        | `'translate'` \| `'rotate'` \| `'scale'` | `'translate'` | Mode when the gizmo opens. `scale` is ignored unless `enableScale` is true.                                                                                                        |
+| `space`       | `'world'` \| `'local'`                   | `'world'`     | `world` aligns the handles to the world. `local` aligns them to the entity.                                                                                                        |
+| `pivot`       | `'origin'` \| `'center'`                 | `'center'`    | `center` uses the model bounding box and rotates around that point. `origin` sits on the entity position scripts already save. The returned `position` is still the entity origin. |
+| `gizmoSize`   | `number`                                 | `0.5`         | Screen-space size of the handles.                                                                                                                                                  |
+| `enableScale` | `boolean`                                | `false`       | Shows scale mode on `S`. Scale does not affect collisions and resets once physics run.                                                                                             |
+
+## Camera Orbit [#camera-orbit]
+
+Used only when the camera mode is `orbit`.
+
+```lua
+Config.orbit = {
+    minRadius = 1.5,
+    maxRadius = 25.0,
+    zoomStep = 0.75,
+    sensitivity = 0.005,
+    blend = 250,
+}
+```
+
+| Option        | Type     | Default | Description                                                |
+| ------------- | -------- | ------- | ---------------------------------------------------------- |
+| `minRadius`   | `number` | `1.5`   | Closest the orbit camera can sit, in metres.               |
+| `maxRadius`   | `number` | `25.0`  | Farthest the orbit camera can sit, in metres.              |
+| `zoomStep`    | `number` | `0.75`  | Metres added or removed per scroll step.                   |
+| `sensitivity` | `number` | `0.005` | Mouse drag sensitivity.                                    |
+| `blend`       | `number` | `250`   | Milliseconds to blend into and out of the scripted camera. |
+
+## Highlight [#highlight]
+
+Objects get an outline. Peds are faded with `pedAlpha`. `SetEntityDrawOutline` is not used on a ped.
+
+```lua
+Config.outlineColor = { r = 255, g = 255, b = 255, a = 255 }
+Config.outlineShader = 0
+Config.pedAlpha = 200
+```
+
+| Option          | Type             | Default | Description                                      |
+| --------------- | ---------------- | ------- | ------------------------------------------------ |
+| `outlineColor`  | `{ r, g, b, a }` | white   | Outline colour. Each channel is `0` to `255`.    |
+| `outlineShader` | `number`         | `0`     | `0` is a hard edge. `1` is a softer filled edge. |
+| `pedAlpha`      | `number`         | `200`   | Ped alpha while the gizmo is open. `0` to `255`. |
+
+## Movement Limits And Physics [#movement-limits-and-physics]
+
+```lua
+Config.freezeEntity = true
+Config.freezePlayer = false
+Config.disableCollision = false
+Config.playerCanMove = false
+Config.requestControl = true
+```
+
+| Option             | Type      | Default | Description                                                                   |
+| ------------------ | --------- | ------- | ----------------------------------------------------------------------------- |
+| `freezeEntity`     | `boolean` | `true`  | Freeze the entity while editing, then restore the freeze state it had before. |
+| `freezePlayer`     | `boolean` | `false` | Freeze the player ped for the edit.                                           |
+| `disableCollision` | `boolean` | `false` | Turn entity collision off for the edit, then turn it back on.                 |
+| `playerCanMove`    | `boolean` | `false` | When `false`, movement controls are blocked so `W` does not walk.             |
+| `requestControl`   | `boolean` | `true`  | Request network control before editing a networked entity.                    |
+
+`distanceLimit` and `bounds` are per call. They are not config keys. See [Call Options](/docs/gizmo/options#bounds).
+
+## Controls [#controls]
+
+```lua
+Config.enableCancel = true
+Config.snapToGround = true
+Config.enableSnapToggle = true
+Config.enableCopy = true
+Config.snapEnabled = false
+Config.translationSnap = 0.25
+Config.rotationSnap = 15
+Config.scaleSnap = 0.1
+```
+
+| Option             | Type      | Default | Description                                                              |
+| ------------------ | --------- | ------- | ------------------------------------------------------------------------ |
+| `enableCancel`     | `boolean` | `true`  | `Esc` restores the entity to the transform it had when the gizmo opened. |
+| `snapToGround`     | `boolean` | `true`  | Show the ground-snap control.                                            |
+| `enableSnapToggle` | `boolean` | `true`  | Show the snap toggle.                                                    |
+| `enableCopy`       | `boolean` | `true`  | Show the copy control. Copies `vec3` position and `vec3` rotation.       |
+| `snapEnabled`      | `boolean` | `false` | Start with snap already on.                                              |
+| `translationSnap`  | `number`  | `0.25`  | Snap step in metres while snap is on.                                    |
+| `rotationSnap`     | `number`  | `15`    | Snap step in degrees while snap is on.                                   |
+| `scaleSnap`        | `number`  | `0.1`   | Scale snap step while snap is on.                                        |
+
+## HUD [#hud]
+
+When `sleepless_prompts` is started and `prompts` is not `false`, the controls use a prompt strip. Otherwise they use ox\_lib text UI, which also prints the live position and rotation when `showCoords` is true.
+
+```lua
+Config.prompts = true
+Config.promptPosition = 'bottom-center'
+Config.promptLayout = 'row'
+Config.textUiPosition = 'right-center'
+Config.showCoords = true
+```
+
+| Option           | Type                  | Default           | Description                                                                                   |
+| ---------------- | --------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| `prompts`        | `boolean`             | `true`            | Use sleepless\_prompts when that resource is started. `false` always uses text UI.            |
+| `promptPosition` | `string`              | `'bottom-center'` | Prompt slot. See [Prompts](/docs/prompts).                                                    |
+| `promptLayout`   | `'row'` \| `'column'` | `'row'`           | Prompt layout.                                                                                |
+| `textUiPosition` | `string`              | `'right-center'`  | ox\_lib text UI position when prompts are not showing.                                        |
+| `showCoords`     | `boolean`             | `true`            | Include position and rotation in the text UI. The prompt strip does not repeat these numbers. |
+
+## Debug [#debug]
+
+```lua
+Config.debug = false
+```
+
+| Option  | Type      | Default | Description                                                 |
+| ------- | --------- | ------- | ----------------------------------------------------------- |
+| `debug` | `boolean` | `false` | Register `/testGizmo`. Do not enable this on a live server. |
+
+
+# Object Gizmo (/docs/gizmo)
+
+
+
+
+
+A drop-in 3D gizmo for moving, rotating, and optionally scaling entities. `exports.object_gizmo:useGizmo(entity)` blocks until the player finishes and returns `handle`, `position`, and `rotation`.
+
+<ResourceLinks repo="https://github.com/DemiAutomatic/object_gizmo" />
+
+<Callout type="info">
+  Keep the resource folder named `object_gizmo`. Existing scripts that call `exports.object_gizmo:useGizmo` keep working. `cancelled` and `confirmed` are extra result fields and are safe to ignore.
+</Callout>
+
+## Features [#features]
+
+* Translate, rotate, and optional scale handles drawn with Three.js
+* Gameplay camera, or a scripted orbit camera, chosen per call
+* World or local space
+* Handles on the entity origin, or on the model bounds center
+* Snap to ground, grid snap, and copy the transform to the clipboard
+* Distance limit and an ox\_lib zone bounds limit
+* Control strip uses [sleepless\_prompts](/docs/prompts) when that resource is running, and ox\_lib text UI otherwise
+* Outline on objects, and a fade on peds
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+* [sleepless\_prompts](/docs/prompts) (optional)
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/DemiAutomatic/object_gizmo/releases) or clone the repository. The gizmo UI is the built `web/dist` folder. You do not need to build it unless you change `web/src`.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `object_gizmo` folder in your server's resources directory.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`, after `ox_lib`:
+
+    ```bash
+    ensure ox_lib
+    ensure object_gizmo
+    ```
+
+    Start `sleepless_prompts` as well if you want the prompt strip. It is not a dependency.
+  </div>
+
+  <div className="fd-step">
+    ### Configure the Resource [#configure-the-resource-step]
+
+    Edit `config.lua` for the defaults every call inherits. See [Configuration](/docs/gizmo/configuration). Pass a table to `useGizmo` when one placement needs different settings. See [Call Options](/docs/gizmo/options).
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity)
+
+if result.confirmed then
+    print(result.position, result.rotation)
+end
+```
+
+A number as the second argument is a distance limit, in metres, measured from the entity origin when the gizmo opened:
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity, 2.5)
+```
+
+Switch the camera for a single call without changing `config.lua`:
+
+```lua
+exports.object_gizmo:useGizmo(entity, { camera = 'gameplay' })
+exports.object_gizmo:useGizmo(entity, { camera = 'orbit' })
+```
+
+## Controls [#controls]
+
+Players can rebind these under Settings, Key Bindings, FiveM.
+
+| Key      | Action                                             |
+| -------- | -------------------------------------------------- |
+| W        | Translate                                          |
+| R        | Rotate                                             |
+| S        | Scale, when scale is enabled for that call         |
+| Q        | World / local                                      |
+| Left Alt | Snap to ground                                     |
+| G        | Release the cursor so the gameplay camera can look |
+| X        | Toggle snap                                        |
+| C        | Copy the transform                                 |
+| Enter    | Finish                                             |
+| Esc      | Cancel and restore                                 |
+
+G is not used while the camera mode is `orbit`. Drag empty space to orbit, and scroll to zoom.
+
+Enter from the chat command that opened the gizmo is ignored. Press Enter again after the gizmo is open to finish.
+
+## Test Command [#test-command]
+
+`/testGizmo` is registered only when `Config.debug` is `true`. Leave that off on a live server. The command spawns a prop, or a ped, in front of the player.
+
+```lua
+/testGizmo
+/testGizmo prop_bench_01a
+/testGizmo ped
+/testGizmo ped a_f_y_business_01
+/testGizmo orbit
+/testGizmo orbit ped
+/testGizmo gameplay prop_barrier_work05
+```
+
+## Locales [#locales]
+
+Set the language with the `ox:locale` convar, for example `setr ox:locale "de"`.
+
+Available: `cs`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `pt-br`, `ru`, `sv`, `tr`.
+
+## Support [#support]
+
+If you need help or have questions:
+
+* [Discord](https://discord.gg/A2bDPbfgNP)
+* [GitHub Issues](https://github.com/DemiAutomatic/object_gizmo/issues)
+
+
+# Call Options (/docs/gizmo/options)
+
+
+
+Pass a table as the second argument of `useGizmo` to override [config.lua](/docs/gizmo/configuration) for that edit only. Omitted keys keep the config value.
+
+A number is shorthand for `distanceLimit`:
+
+```lua
+exports.object_gizmo:useGizmo(entity, 2.5)
+```
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    camera = 'orbit',
+    pivot = 'center',
+    enableScale = true,
+    distanceLimit = 4.0,
+})
+```
+
+## Editor [#editor]
+
+| Option            | Type                                     | Description                                                                 |
+| ----------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `camera`          | `'gameplay'` \| `'orbit'`                | Camera for this edit.                                                       |
+| `mode`            | `'translate'` \| `'rotate'` \| `'scale'` | Starting mode.                                                              |
+| `space`           | `'world'` \| `'local'`                   | `relative` is accepted and treated as `local`.                              |
+| `pivot`           | `'origin'` \| `'center'`                 | Where the handles sit. The returned position is always the entity origin.   |
+| `enableScale`     | `boolean`                                | Allow scale mode on this call.                                              |
+| `enableRotate`    | `boolean`                                | Allow rotate mode. Default `true`.                                          |
+| `enableTranslate` | `boolean`                                | Allow translate mode. Default `true`.                                       |
+| `gizmoSize`       | `number`                                 | Handle size.                                                                |
+| `axes`            | `{ x, y, z }`                            | GTA axes. `z = false` hides the vertical handle. Missing axes stay visible. |
+
+## Orbit [#orbit]
+
+`orbit` is merged over `Config.orbit`. Set only the fields this call should change.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    camera = 'orbit',
+    orbit = {
+        minRadius = 2.0,
+        maxRadius = 8.0,
+        zoomStep = 0.5,
+    },
+})
+```
+
+| Field         | Type     | Description                         |
+| ------------- | -------- | ----------------------------------- |
+| `minRadius`   | `number` | Closest orbit distance, in metres.  |
+| `maxRadius`   | `number` | Farthest orbit distance, in metres. |
+| `zoomStep`    | `number` | Scroll step, in metres.             |
+| `sensitivity` | `number` | Drag sensitivity.                   |
+| `blend`       | `number` | Camera blend, in milliseconds.      |
+
+## Bounds [#bounds]
+
+`bounds` keeps the entity origin inside a volume. The check is that zone's `contains`, so a rotated box and a poly thickness behave the same as they do elsewhere in ox\_lib.
+
+Pass a zone you already created:
+
+```lua
+local room = lib.zones.box({
+    coords = vec3(100.0, 200.0, 30.0),
+    size = vec3(4.0, 4.0, 3.0),
+    rotation = 45,
+})
+
+exports.object_gizmo:useGizmo(entity, {
+    bounds = room,
+})
+```
+
+Or pass a definition. It uses the same fields as `lib.zones.box`, `lib.zones.sphere`, or `lib.zones.poly`, plus `type`. The temporary zone is removed when the gizmo closes. A zone you created yourself is left in place.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    bounds = {
+        type = 'sphere',
+        coords = GetEntityCoords(entity),
+        radius = 3.0,
+        debug = true,
+    },
+})
+```
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    bounds = {
+        type = 'poly',
+        points = {
+            vec3(100.0, 200.0, 30.0),
+            vec3(104.0, 200.0, 30.0),
+            vec3(104.0, 204.0, 30.0),
+            vec3(100.0, 204.0, 30.0),
+        },
+        thickness = 4.0,
+    },
+})
+```
+
+`debug = true` on a definition draws the zone for the edit.
+
+If the entity starts outside the zone, and the zone center is inside, the entity is pulled to the edge when the gizmo opens. Dragging past the edge stops on it. The prompt shows the limit. `distanceLimit` still applies, and the entity has to satisfy both.
+
+<Callout type="info">
+  Bounds constrain the entity origin, which is the `position` you get back. With `pivot = 'center'`, the handles can stop before the zone edge by the distance from the origin to the model center.
+</Callout>
+
+## Distance [#distance]
+
+| Option          | Type      | Description                                                                               |
+| --------------- | --------- | ----------------------------------------------------------------------------------------- |
+| `distanceLimit` | `number`  | Max metres from `origin`. `0` or omitting it disables the limit.                          |
+| `origin`        | `vector3` | Point the distance is measured from. Default is the entity position when the gizmo opens. |
+
+## Highlight And Physics [#highlight-and-physics]
+
+| Option             | Type             | Description                                                  |
+| ------------------ | ---------------- | ------------------------------------------------------------ |
+| `outline`          | `boolean`        | Draw the outline. Default `true`. Peds fade instead.         |
+| `outlineColor`     | `{ r, g, b, a }` | Outline colour for this call.                                |
+| `outlineShader`    | `number`         | `0` hard edge, `1` softer edge.                              |
+| `pedAlpha`         | `number`         | Ped alpha while editing.                                     |
+| `freezeEntity`     | `boolean`        | Freeze the entity, then restore the previous freeze state.   |
+| `freezePlayer`     | `boolean`        | Freeze the player ped.                                       |
+| `disableCollision` | `boolean`        | Disable entity collision for the edit, then turn it back on. |
+| `playerCanMove`    | `boolean`        | Allow the player to walk while the gizmo is open.            |
+| `requestControl`   | `boolean`        | Request network control of a networked entity.               |
+
+## Controls And HUD [#controls-and-hud]
+
+| Option             | Type                  | Description                                                                      |
+| ------------------ | --------------------- | -------------------------------------------------------------------------------- |
+| `enableCancel`     | `boolean`             | `Esc` cancels and can restore the entity.                                        |
+| `restoreOnCancel`  | `boolean`             | Put the entity back when the edit is cancelled. Default `true`.                  |
+| `snapToGround`     | `boolean`             | Show ground snap.                                                                |
+| `enableSnapToggle` | `boolean`             | Show the snap toggle.                                                            |
+| `snap`             | `boolean`             | Start with snap on. Matches `Config.snapEnabled`.                                |
+| `translationSnap`  | `number`              | Metres while snap is on.                                                         |
+| `rotationSnap`     | `number`              | Degrees while snap is on.                                                        |
+| `scaleSnap`        | `number`              | Scale step while snap is on.                                                     |
+| `enableCopy`       | `boolean`             | Show the copy control.                                                           |
+| `prompts`          | `boolean`             | Use sleepless\_prompts for this call when it is started. `false` forces text UI. |
+| `promptPosition`   | `string`              | Prompt slot for this call.                                                       |
+| `promptLayout`     | `'row'` \| `'column'` | Prompt layout for this call.                                                     |
+| `textUiPosition`   | `string`              | Text UI position for this call.                                                  |
+| `showCoords`       | `boolean`             | Print position and rotation in the text UI.                                      |
+
+## onChange [#onchange]
+
+Called while the entity is moving. `confirmed` is `false` until the player finishes. Errors in the callback are caught and do not close the gizmo.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    onChange = function(update)
+        print(update.position)
+    end,
+})
 ```
 
 
@@ -4386,147 +4434,6 @@ The resource includes a `_items.lua` reference file in its root directory contai
 * See the [Framework Setup](/docs/lootbox/framework-setup) page for detailed troubleshooting
 
 
-# Sleepless Ped Manager (/docs/pedmanager)
-
-
-
-
-
-A FiveM ped manager for spawning local peds within distance of players and adding target, interact, or prompt options to them. Uses `ox_lib` points for efficient distance-based spawning and despawning.
-
-<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_pedmanager" />
-
-<Callout type="info">
-  This resource is fully compatible with `ox_target`, `sleepless_interact`, and `sleepless_prompts` for adding interaction options to managed peds.
-</Callout>
-
-## Features [#features]
-
-* **Distance-Based Spawning** - Peds spawn and despawn based on player proximity using `ox_lib` points
-* **Animations & Scenarios** - Assign animations or scenarios to peds on spawn
-* **Prop Attachments** - Attach props to ped bones with configurable offsets
-* **Target Integration** - Built-in support for `ox_target`, `sleepless_interact`, and `sleepless_prompts` options
-* **Multi-Location Support** - Define multiple spawn coordinates for a single ped configuration
-* **Lifecycle Callbacks** - `onSpawn` and `onDespawn` callbacks for custom logic
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/overextended/ox_lib) (required)
-* [ox\_target](https://github.com/overextended/ox_target) (optional, for target options)
-* [sleepless\_interact](https://github.com/Sleepless-Development/sleepless_interact) (optional, for interact options)
-* [sleepless\_prompts](https://github.com/Sleepless-Development/sleepless_prompts) (optional, for prompt options)
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download a [release](https://github.com/Sleepless-Development/sleepless_pedmanager/releases) from GitHub.
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `sleepless_pedmanager` folder in your server's resources directory.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add the following to your `server.cfg`:
-
-    ```bash
-    ensure ox_lib
-    ensure sleepless_pedmanager
-    ```
-  </div>
-</div>
-
-## Quick Start [#quick-start]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Basic Ped with Target Options [#basic-ped-with-target-options-step]
-
-    ```lua
-    local pedPoint = exports.sleepless_pedmanager:addPed({
-        model = "a_m_m_business_01",
-        coords = vec4(200.0, -900.0, 30.0, 180.0),
-        scenario = "WORLD_HUMAN_CLIPBOARD",
-        renderDistance = 15.0,
-        targetOptions = {
-            {
-                icon = "fas fa-comments",
-                label = "Talk",
-                serverEvent = "myresource:talkToNpc",
-            },
-        },
-    })
-    ```
-  </div>
-
-  <div className="fd-step">
-    ### Ped with Animation and Prop [#ped-with-animation-and-prop-step]
-
-    ```lua
-    local pedPoint = exports.sleepless_pedmanager:addPed({
-        model = "u_m_y_zombie_01",
-        coords = vec4(-1665.45, -3143.31, 13.99, 281.13),
-        renderDistance = 8.0,
-        animation = {
-            dict = "amb@code_human_in_bus_passenger_idles@female@tablet@idle_a",
-            anim = "idle_a",
-            flag = 63,
-        },
-        prop = {
-            propModel = "prop_cs_tablet",
-            bone = 28422,
-            rot = vec3(0.0, 0.0, 0.03),
-            pos = vec3(0.0, 0.0, 0.03),
-        },
-    })
-    ```
-  </div>
-
-  <div className="fd-step">
-    ### Ped with Prompt Options [#ped-with-prompt-options-step]
-
-    Requires [sleepless\_prompts](/docs/prompts). The prompt shows while the player is within `distance` of the ped.
-
-    ```lua
-    local pedPoint = exports.sleepless_pedmanager:addPed({
-        model = "a_m_m_business_01",
-        coords = vec4(200.0, -900.0, 30.0, 180.0),
-        renderDistance = 15.0,
-        promptOptions = {
-            {
-                name = "talk",
-                label = "Talk",
-                control = 38,
-                distance = 2.5,
-                onSelect = function(data)
-                    print(data.entity)
-                end,
-            },
-        },
-    })
-    ```
-
-    <Callout type="info">
-      The `addPed` export returns an `ox_lib` point instance that you can use to manage the ped's lifecycle. See the [Client Exports](/docs/pedmanager/exports/Client) page for the full API reference.
-    </Callout>
-  </div>
-</div>
-
-## Support [#support]
-
-If you need help or have questions:
-
-* [Discord](https://discord.gg/A2bDPbfgNP)
-* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_pedmanager/issues)
-
-
 # Configuration (/docs/prompts/configuration)
 
 
@@ -5526,6 +5433,147 @@ debug = true,
 * [GitHub Issues](https://github.com/Sleepless-Development/sleepless_routing/issues)
 
 
+# Sleepless Ped Manager (/docs/pedmanager)
+
+
+
+
+
+A FiveM ped manager for spawning local peds within distance of players and adding target, interact, or prompt options to them. Uses `ox_lib` points for efficient distance-based spawning and despawning.
+
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_pedmanager" />
+
+<Callout type="info">
+  This resource is fully compatible with `ox_target`, `sleepless_interact`, and `sleepless_prompts` for adding interaction options to managed peds.
+</Callout>
+
+## Features [#features]
+
+* **Distance-Based Spawning** - Peds spawn and despawn based on player proximity using `ox_lib` points
+* **Animations & Scenarios** - Assign animations or scenarios to peds on spawn
+* **Prop Attachments** - Attach props to ped bones with configurable offsets
+* **Target Integration** - Built-in support for `ox_target`, `sleepless_interact`, and `sleepless_prompts` options
+* **Multi-Location Support** - Define multiple spawn coordinates for a single ped configuration
+* **Lifecycle Callbacks** - `onSpawn` and `onDespawn` callbacks for custom logic
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/overextended/ox_lib) (required)
+* [ox\_target](https://github.com/overextended/ox_target) (optional, for target options)
+* [sleepless\_interact](https://github.com/Sleepless-Development/sleepless_interact) (optional, for interact options)
+* [sleepless\_prompts](https://github.com/Sleepless-Development/sleepless_prompts) (optional, for prompt options)
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/Sleepless-Development/sleepless_pedmanager/releases) from GitHub.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `sleepless_pedmanager` folder in your server's resources directory.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`:
+
+    ```bash
+    ensure ox_lib
+    ensure sleepless_pedmanager
+    ```
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Basic Ped with Target Options [#basic-ped-with-target-options-step]
+
+    ```lua
+    local pedPoint = exports.sleepless_pedmanager:addPed({
+        model = "a_m_m_business_01",
+        coords = vec4(200.0, -900.0, 30.0, 180.0),
+        scenario = "WORLD_HUMAN_CLIPBOARD",
+        renderDistance = 15.0,
+        targetOptions = {
+            {
+                icon = "fas fa-comments",
+                label = "Talk",
+                serverEvent = "myresource:talkToNpc",
+            },
+        },
+    })
+    ```
+  </div>
+
+  <div className="fd-step">
+    ### Ped with Animation and Prop [#ped-with-animation-and-prop-step]
+
+    ```lua
+    local pedPoint = exports.sleepless_pedmanager:addPed({
+        model = "u_m_y_zombie_01",
+        coords = vec4(-1665.45, -3143.31, 13.99, 281.13),
+        renderDistance = 8.0,
+        animation = {
+            dict = "amb@code_human_in_bus_passenger_idles@female@tablet@idle_a",
+            anim = "idle_a",
+            flag = 63,
+        },
+        prop = {
+            propModel = "prop_cs_tablet",
+            bone = 28422,
+            rot = vec3(0.0, 0.0, 0.03),
+            pos = vec3(0.0, 0.0, 0.03),
+        },
+    })
+    ```
+  </div>
+
+  <div className="fd-step">
+    ### Ped with Prompt Options [#ped-with-prompt-options-step]
+
+    Requires [sleepless\_prompts](/docs/prompts). The prompt shows while the player is within `distance` of the ped.
+
+    ```lua
+    local pedPoint = exports.sleepless_pedmanager:addPed({
+        model = "a_m_m_business_01",
+        coords = vec4(200.0, -900.0, 30.0, 180.0),
+        renderDistance = 15.0,
+        promptOptions = {
+            {
+                name = "talk",
+                label = "Talk",
+                control = 38,
+                distance = 2.5,
+                onSelect = function(data)
+                    print(data.entity)
+                end,
+            },
+        },
+    })
+    ```
+
+    <Callout type="info">
+      The `addPed` export returns an `ox_lib` point instance that you can use to manage the ped's lifecycle. See the [Client Exports](/docs/pedmanager/exports/Client) page for the full API reference.
+    </Callout>
+  </div>
+</div>
+
+## Support [#support]
+
+If you need help or have questions:
+
+* [Discord](https://discord.gg/A2bDPbfgNP)
+* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_pedmanager/issues)
+
+
 # Configuration (/docs/waypoints/configuration)
 
 
@@ -6037,112 +6085,6 @@ end)
 Client exports are documented on [Client](/docs/waypoints/exports/Client). Server exports are documented on [Server](/docs/waypoints/exports/Server). Defaults live in [Configuration](/docs/waypoints/configuration#timers).
 
 
-# Client Exports (/docs/gizmo/exports/Client)
-
-
-
-Client exports for opening the gizmo and reading the transform the player settled on. Option fields are documented on [Call Options](/docs/gizmo/options).
-
-The resource also emits local events. They are not networked.
-
-| Event                              | Arguments | When                                                          |
-| ---------------------------------- | --------- | ------------------------------------------------------------- |
-| `object_gizmo:client:editStarted`  | `entity`  | The gizmo has opened.                                         |
-| `object_gizmo:client:editFinished` | `result`  | The gizmo has closed. `result` matches the `useGizmo` return. |
-
-```lua
-AddEventHandler('object_gizmo:client:editFinished', function(result)
-    if not result.confirmed then return end
-    TriggerServerEvent('myresource:server:savedPlacement', result.position, result.rotation)
-end)
-```
-
-***
-
-## useGizmo [#usegizmo]
-
-Opens the gizmo on an entity and blocks until the player finishes, cancels, or the entity disappears.
-
-```lua
-local result = exports.object_gizmo:useGizmo(entity)
-local result = exports.object_gizmo:useGizmo(entity, options)
-local result = exports.object_gizmo:useGizmo(entity, distanceLimit)
-```
-
-### Parameters [#parameters]
-
-| Parameter | Type              | Description                                                         |
-| --------- | ----------------- | ------------------------------------------------------------------- |
-| `entity`  | `number`          | Entity handle to edit.                                              |
-| `options` | `table \| number` | [Call options](/docs/gizmo/options), or a distance limit in metres. |
-
-### Returns [#returns]
-
-Always a table.
-
-| Field       | Type      | Description                                                                                           |
-| ----------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| `handle`    | `number`  | The entity that was edited.                                                                           |
-| `position`  | `vector3` | Entity coordinates when the gizmo closed. After a cancel with restore, this is the original position. |
-| `rotation`  | `vector3` | Entity rotation when the gizmo closed.                                                                |
-| `cancelled` | `boolean` | `true` when the player cancelled, the gizmo was already open, or the entity was invalid.              |
-| `confirmed` | `boolean` | `true` when the player finished with the confirm control.                                             |
-
-Calling `useGizmo` while one is already open returns immediately with `cancelled = true` and does not change the open edit.
-
-### Example [#example]
-
-```lua
-local result = exports.object_gizmo:useGizmo(object, {
-    camera = 'gameplay',
-    pivot = 'center',
-    bounds = roomZone,
-})
-
-if result.confirmed then
-    lib.print.info(result.position, result.rotation)
-end
-```
-
-***
-
-## isGizmoActive [#isgizmoactive]
-
-```lua
-local active = exports.object_gizmo:isGizmoActive()
-```
-
-### Returns [#returns-1]
-
-| Type      | Description                           |
-| --------- | ------------------------------------- |
-| `boolean` | `true` while a gizmo session is open. |
-
-***
-
-## cancelGizmo [#cancelgizmo]
-
-Cancels the open gizmo. When restore-on-cancel is enabled, the entity returns to the transform it had when the gizmo opened.
-
-```lua
-exports.object_gizmo:cancelGizmo()
-```
-
-Does nothing if no gizmo is open.
-
-***
-
-## confirmGizmo [#confirmgizmo]
-
-Finishes the open gizmo and keeps the current transform.
-
-```lua
-exports.object_gizmo:confirmGizmo()
-```
-
-Does nothing if no gizmo is open.
-
-
 # Client Events (/docs/crafting/Events/Client)
 
 
@@ -6393,6 +6335,112 @@ function properties.getPropertyId(src)
     return nil
 end
 ```
+
+
+# Client Exports (/docs/gizmo/exports/Client)
+
+
+
+Client exports for opening the gizmo and reading the transform the player settled on. Option fields are documented on [Call Options](/docs/gizmo/options).
+
+The resource also emits local events. They are not networked.
+
+| Event                              | Arguments | When                                                          |
+| ---------------------------------- | --------- | ------------------------------------------------------------- |
+| `object_gizmo:client:editStarted`  | `entity`  | The gizmo has opened.                                         |
+| `object_gizmo:client:editFinished` | `result`  | The gizmo has closed. `result` matches the `useGizmo` return. |
+
+```lua
+AddEventHandler('object_gizmo:client:editFinished', function(result)
+    if not result.confirmed then return end
+    TriggerServerEvent('myresource:server:savedPlacement', result.position, result.rotation)
+end)
+```
+
+***
+
+## useGizmo [#usegizmo]
+
+Opens the gizmo on an entity and blocks until the player finishes, cancels, or the entity disappears.
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity)
+local result = exports.object_gizmo:useGizmo(entity, options)
+local result = exports.object_gizmo:useGizmo(entity, distanceLimit)
+```
+
+### Parameters [#parameters]
+
+| Parameter | Type              | Description                                                         |
+| --------- | ----------------- | ------------------------------------------------------------------- |
+| `entity`  | `number`          | Entity handle to edit.                                              |
+| `options` | `table \| number` | [Call options](/docs/gizmo/options), or a distance limit in metres. |
+
+### Returns [#returns]
+
+Always a table.
+
+| Field       | Type      | Description                                                                                           |
+| ----------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| `handle`    | `number`  | The entity that was edited.                                                                           |
+| `position`  | `vector3` | Entity coordinates when the gizmo closed. After a cancel with restore, this is the original position. |
+| `rotation`  | `vector3` | Entity rotation when the gizmo closed.                                                                |
+| `cancelled` | `boolean` | `true` when the player cancelled, the gizmo was already open, or the entity was invalid.              |
+| `confirmed` | `boolean` | `true` when the player finished with the confirm control.                                             |
+
+Calling `useGizmo` while one is already open returns immediately with `cancelled = true` and does not change the open edit.
+
+### Example [#example]
+
+```lua
+local result = exports.object_gizmo:useGizmo(object, {
+    camera = 'gameplay',
+    pivot = 'center',
+    bounds = roomZone,
+})
+
+if result.confirmed then
+    lib.print.info(result.position, result.rotation)
+end
+```
+
+***
+
+## isGizmoActive [#isgizmoactive]
+
+```lua
+local active = exports.object_gizmo:isGizmoActive()
+```
+
+### Returns [#returns-1]
+
+| Type      | Description                           |
+| --------- | ------------------------------------- |
+| `boolean` | `true` while a gizmo session is open. |
+
+***
+
+## cancelGizmo [#cancelgizmo]
+
+Cancels the open gizmo. When restore-on-cancel is enabled, the entity returns to the transform it had when the gizmo opened.
+
+```lua
+exports.object_gizmo:cancelGizmo()
+```
+
+Does nothing if no gizmo is open.
+
+***
+
+## confirmGizmo [#confirmgizmo]
+
+Finishes the open gizmo and keeps the current transform.
+
+```lua
+exports.object_gizmo:confirmGizmo()
+```
+
+Does nothing if no gizmo is open.
 
 
 # Client Exports (/docs/grid/exports/Client)
@@ -7546,209 +7594,6 @@ exports.sleepless_lootbox:removeRewardHook('vehicle')
 
 <Callout type="warn">
   If you register hooks from another resource, consider removing them in that resource's `onResourceStop` handler to prevent errors if the resource restarts.
-</Callout>
-
-
-# Client Exports (/docs/pedmanager/exports/Client)
-
-
-
-## addPed [#addped]
-
-Add a new ped to be handled by the manager. Supports target options, interact options, prompt options, animations, props, scenarios, and lifecycle callbacks.
-
-```lua
-local pedPoint = exports.sleepless_pedmanager:addPed(data)
-```
-
-### Parameters [#parameters]
-
-| Parameter | Type        | Description                                   |
-| --------- | ----------- | --------------------------------------------- |
-| `data`    | `PedConfig` | A table containing the ped configuration data |
-
-### PedConfig Properties [#pedconfig-properties]
-
-| Property          | Type                                                                                             | Required | Description                                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model`           | `string \| number`                                                                               | Yes      | A hash or string for the ped model                                                                                                             |
-| `coords`          | `vector4 \| vector4[] \| vector3 \| { x: number, y: number, z: number, w?: number } \| number[]` | Yes      | Spawn coordinates. A plain `{x, y, z}` table or a `[x, y, z, w]` array is accepted                                                             |
-| `heading`         | `number`                                                                                         | No       | Facing used when a coord has no `w`                                                                                                            |
-| `scenario`        | `string`                                                                                         | No       | The name of a scenario for the ped to play when spawned                                                                                        |
-| `animation`       | `table`                                                                                          | No       | Animation data (see below)                                                                                                                     |
-| `prop`            | `table`                                                                                          | No       | Prop attachment data (see below)                                                                                                               |
-| `targetOptions`   | `table`                                                                                          | No       | An array of [ox\_target options](https://overextended.dev/ox_target)                                                                           |
-| `interactOptions` | `table`                                                                                          | No       | A [sleepless\_interact Option or array of Options](/docs/interact/interact-options)                                                            |
-| `promptOptions`   | `table`                                                                                          | No       | A [sleepless\_prompts entry or array of entries](/docs/prompts/prompt-options). Registered on the ped while it is spawned                      |
-| `promptSettings`  | `table`                                                                                          | No       | Optional [world target settings](/docs/prompts/exports/Client#world-targets): `position`, `layout`, `separator`, `offset`, `order`, `distance` |
-| `renderDistance`  | `number`                                                                                         | No       | Distance from the player at which the ped spawns                                                                                               |
-| `onSpawn`         | `function(ped?: number)`                                                                         | No       | Callback called right **after** the ped is spawned                                                                                             |
-| `onDespawn`       | `function(ped?: number)`                                                                         | No       | Callback called right **before** the ped is despawned                                                                                          |
-
-### Animation Properties [#animation-properties]
-
-| Property | Type     | Required | Description          |
-| -------- | -------- | -------- | -------------------- |
-| `dict`   | `string` | Yes      | Animation dictionary |
-| `anim`   | `string` | Yes      | Animation name       |
-| `flag`   | `number` | No       | Animation flag       |
-
-### Prop Properties [#prop-properties]
-
-| Property    | Type               | Required | Description                                         |
-| ----------- | ------------------ | -------- | --------------------------------------------------- |
-| `propModel` | `string \| number` | Yes      | Model hash or string for the prop                   |
-| `bone`      | `string \| number` | Yes      | Bone name or index of the ped to attach the prop to |
-| `pos`       | `vec3`             | No       | Position offset of the prop relative to the bone    |
-| `rot`       | `vec3`             | No       | Rotation of the prop relative to the bone           |
-
-### Returns [#returns]
-
-| Type                             | Description                                                                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `ox_lib point \| ox_lib point[]` | Returns a single `ox_lib` point if one coordinate was provided, or an array of points if multiple coordinates were provided |
-
-<Callout type="info">
-  Use either `scenario` **or** `animation`, not both. If both are provided, the scenario will be used.
-</Callout>
-
-### Example: Basic Ped with Target Options [#example-basic-ped-with-target-options]
-
-```lua
-local pedPoint = exports.sleepless_pedmanager:addPed({
-    model = "a_m_m_business_01",
-    coords = vec4(200.0, -900.0, 30.0, 180.0),
-    scenario = "WORLD_HUMAN_CLIPBOARD",
-    renderDistance = 15.0,
-    targetOptions = {
-        {
-            icon = "fas fa-comments",
-            label = "Talk",
-            serverEvent = "myresource:talkToNpc",
-        },
-    },
-})
-```
-
-### Example: Multiple Locations [#example-multiple-locations]
-
-```lua
-local pedPoints = exports.sleepless_pedmanager:addPed({
-    model = "a_m_m_business_01",
-    coords = {
-        vec4(-1665.45, -3143.31, 13.99, 281.13),
-        vec4(-1664.45, -3142.31, 13.99, 181.13),
-    },
-    scenario = "WORLD_HUMAN_STAND_IMPATIENT",
-    renderDistance = 10.0,
-})
-
--- pedPoints is an array of ox_lib points when multiple coords are provided
-```
-
-### Example: Animation with Prop and Interact Options [#example-animation-with-prop-and-interact-options]
-
-```lua
-local pedPoints = exports.sleepless_pedmanager:addPed({
-    model = "u_m_y_zombie_01",
-    coords = {
-        vec4(-1665.4545, -3143.3169, 13.9914, 281.1344),
-        vec4(-1664.4545, -3142.3169, 13.9914, 181.1344),
-    },
-    renderDistance = 8.0,
-    animation = {
-        dict = "amb@code_human_in_bus_passenger_idles@female@tablet@idle_a",
-        anim = "idle_a",
-        flag = 63,
-    },
-    prop = {
-        propModel = "prop_cs_tablet",
-        bone = 28422,
-        rot = vec3(0.0, 0.0, 0.03),
-        pos = vec3(0.0, 0.0, 0.03),
-    },
-    targetOptions = {
-        {
-            icon = "fas fa-money-bill-alt",
-            label = "Something",
-            serverEvent = "some_event",
-        },
-    },
-    interactOptions = {
-        {
-            label = "Talk to Ped",
-            name = "talk_to_ped",
-            icon = "comments",
-            distance = 2.0,
-            onSelect = function(data)
-                print("Talking to ped")
-            end,
-            canInteract = function(entity, distance, coords, name)
-                return distance < 2.0
-            end,
-        },
-        {
-            label = "Trade with Ped",
-            name = "trade_with_ped",
-            icon = "hand-holding-dollar",
-            distance = 2.0,
-            cooldown = 1500,
-            onSelect = function(data)
-                print("Trading with ped")
-            end,
-        },
-    },
-    onSpawn = function(ped)
-        GiveWeaponToPed(ped, `WEAPON_RPG`, 100, false, true)
-        SetCurrentPedWeapon(ped, `WEAPON_RPG`, true)
-    end,
-    onDespawn = function(ped)
-        -- cleanup logic here
-    end,
-})
-```
-
-### Example: Prompt Options [#example-prompt-options]
-
-`promptOptions` is passed to `sleepless_prompts:addLocalEntity` when the ped spawns, and removed when it despawns. `sleepless_prompts` has to be started. Each entry needs a `label` and a `control`, `keybind`, `key`, or `icon`.
-
-`export` runs on the resource that called `addPed`. `onSelect` wins when both are set, same as prompts.
-
-```lua
-local pedPoint = exports.sleepless_pedmanager:addPed({
-    model = "a_m_m_business_01",
-    coords = vec4(200.0, -900.0, 30.0, 180.0),
-    scenario = "WORLD_HUMAN_CLIPBOARD",
-    renderDistance = 15.0,
-    promptOptions = {
-        {
-            name = "talk",
-            label = "Talk",
-            control = 38,
-            distance = 2.5,
-            onSelect = function(data)
-                print(data.entity, data.distance)
-            end,
-        },
-        {
-            name = "trade",
-            label = "Trade",
-            control = 47,
-            distance = 2.5,
-            onSelect = function(data)
-                print("Trading with ped")
-            end,
-        },
-    },
-    promptSettings = {
-        position = "bottom-center",
-        distance = 2.5,
-    },
-})
-```
-
-<Callout type="warn">
-  Make sure ped models are valid and streamable. If a model fails to load, the ped will not spawn and no error may be thrown.
 </Callout>
 
 
@@ -9185,6 +9030,209 @@ local ok = exports.sleepless_routing:moveEntityToGlobalBucket(entityId)
 ```lua
 exports.sleepless_routing:moveEntityToGlobalBucket(vehicle)
 ```
+
+
+# Client Exports (/docs/pedmanager/exports/Client)
+
+
+
+## addPed [#addped]
+
+Add a new ped to be handled by the manager. Supports target options, interact options, prompt options, animations, props, scenarios, and lifecycle callbacks.
+
+```lua
+local pedPoint = exports.sleepless_pedmanager:addPed(data)
+```
+
+### Parameters [#parameters]
+
+| Parameter | Type        | Description                                   |
+| --------- | ----------- | --------------------------------------------- |
+| `data`    | `PedConfig` | A table containing the ped configuration data |
+
+### PedConfig Properties [#pedconfig-properties]
+
+| Property          | Type                                                                                             | Required | Description                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`           | `string \| number`                                                                               | Yes      | A hash or string for the ped model                                                                                                             |
+| `coords`          | `vector4 \| vector4[] \| vector3 \| { x: number, y: number, z: number, w?: number } \| number[]` | Yes      | Spawn coordinates. A plain `{x, y, z}` table or a `[x, y, z, w]` array is accepted                                                             |
+| `heading`         | `number`                                                                                         | No       | Facing used when a coord has no `w`                                                                                                            |
+| `scenario`        | `string`                                                                                         | No       | The name of a scenario for the ped to play when spawned                                                                                        |
+| `animation`       | `table`                                                                                          | No       | Animation data (see below)                                                                                                                     |
+| `prop`            | `table`                                                                                          | No       | Prop attachment data (see below)                                                                                                               |
+| `targetOptions`   | `table`                                                                                          | No       | An array of [ox\_target options](https://overextended.dev/ox_target)                                                                           |
+| `interactOptions` | `table`                                                                                          | No       | A [sleepless\_interact Option or array of Options](/docs/interact/interact-options)                                                            |
+| `promptOptions`   | `table`                                                                                          | No       | A [sleepless\_prompts entry or array of entries](/docs/prompts/prompt-options). Registered on the ped while it is spawned                      |
+| `promptSettings`  | `table`                                                                                          | No       | Optional [world target settings](/docs/prompts/exports/Client#world-targets): `position`, `layout`, `separator`, `offset`, `order`, `distance` |
+| `renderDistance`  | `number`                                                                                         | No       | Distance from the player at which the ped spawns                                                                                               |
+| `onSpawn`         | `function(ped?: number)`                                                                         | No       | Callback called right **after** the ped is spawned                                                                                             |
+| `onDespawn`       | `function(ped?: number)`                                                                         | No       | Callback called right **before** the ped is despawned                                                                                          |
+
+### Animation Properties [#animation-properties]
+
+| Property | Type     | Required | Description          |
+| -------- | -------- | -------- | -------------------- |
+| `dict`   | `string` | Yes      | Animation dictionary |
+| `anim`   | `string` | Yes      | Animation name       |
+| `flag`   | `number` | No       | Animation flag       |
+
+### Prop Properties [#prop-properties]
+
+| Property    | Type               | Required | Description                                         |
+| ----------- | ------------------ | -------- | --------------------------------------------------- |
+| `propModel` | `string \| number` | Yes      | Model hash or string for the prop                   |
+| `bone`      | `string \| number` | Yes      | Bone name or index of the ped to attach the prop to |
+| `pos`       | `vec3`             | No       | Position offset of the prop relative to the bone    |
+| `rot`       | `vec3`             | No       | Rotation of the prop relative to the bone           |
+
+### Returns [#returns]
+
+| Type                             | Description                                                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `ox_lib point \| ox_lib point[]` | Returns a single `ox_lib` point if one coordinate was provided, or an array of points if multiple coordinates were provided |
+
+<Callout type="info">
+  Use either `scenario` **or** `animation`, not both. If both are provided, the scenario will be used.
+</Callout>
+
+### Example: Basic Ped with Target Options [#example-basic-ped-with-target-options]
+
+```lua
+local pedPoint = exports.sleepless_pedmanager:addPed({
+    model = "a_m_m_business_01",
+    coords = vec4(200.0, -900.0, 30.0, 180.0),
+    scenario = "WORLD_HUMAN_CLIPBOARD",
+    renderDistance = 15.0,
+    targetOptions = {
+        {
+            icon = "fas fa-comments",
+            label = "Talk",
+            serverEvent = "myresource:talkToNpc",
+        },
+    },
+})
+```
+
+### Example: Multiple Locations [#example-multiple-locations]
+
+```lua
+local pedPoints = exports.sleepless_pedmanager:addPed({
+    model = "a_m_m_business_01",
+    coords = {
+        vec4(-1665.45, -3143.31, 13.99, 281.13),
+        vec4(-1664.45, -3142.31, 13.99, 181.13),
+    },
+    scenario = "WORLD_HUMAN_STAND_IMPATIENT",
+    renderDistance = 10.0,
+})
+
+-- pedPoints is an array of ox_lib points when multiple coords are provided
+```
+
+### Example: Animation with Prop and Interact Options [#example-animation-with-prop-and-interact-options]
+
+```lua
+local pedPoints = exports.sleepless_pedmanager:addPed({
+    model = "u_m_y_zombie_01",
+    coords = {
+        vec4(-1665.4545, -3143.3169, 13.9914, 281.1344),
+        vec4(-1664.4545, -3142.3169, 13.9914, 181.1344),
+    },
+    renderDistance = 8.0,
+    animation = {
+        dict = "amb@code_human_in_bus_passenger_idles@female@tablet@idle_a",
+        anim = "idle_a",
+        flag = 63,
+    },
+    prop = {
+        propModel = "prop_cs_tablet",
+        bone = 28422,
+        rot = vec3(0.0, 0.0, 0.03),
+        pos = vec3(0.0, 0.0, 0.03),
+    },
+    targetOptions = {
+        {
+            icon = "fas fa-money-bill-alt",
+            label = "Something",
+            serverEvent = "some_event",
+        },
+    },
+    interactOptions = {
+        {
+            label = "Talk to Ped",
+            name = "talk_to_ped",
+            icon = "comments",
+            distance = 2.0,
+            onSelect = function(data)
+                print("Talking to ped")
+            end,
+            canInteract = function(entity, distance, coords, name)
+                return distance < 2.0
+            end,
+        },
+        {
+            label = "Trade with Ped",
+            name = "trade_with_ped",
+            icon = "hand-holding-dollar",
+            distance = 2.0,
+            cooldown = 1500,
+            onSelect = function(data)
+                print("Trading with ped")
+            end,
+        },
+    },
+    onSpawn = function(ped)
+        GiveWeaponToPed(ped, `WEAPON_RPG`, 100, false, true)
+        SetCurrentPedWeapon(ped, `WEAPON_RPG`, true)
+    end,
+    onDespawn = function(ped)
+        -- cleanup logic here
+    end,
+})
+```
+
+### Example: Prompt Options [#example-prompt-options]
+
+`promptOptions` is passed to `sleepless_prompts:addLocalEntity` when the ped spawns, and removed when it despawns. `sleepless_prompts` has to be started. Each entry needs a `label` and a `control`, `keybind`, `key`, or `icon`.
+
+`export` runs on the resource that called `addPed`. `onSelect` wins when both are set, same as prompts.
+
+```lua
+local pedPoint = exports.sleepless_pedmanager:addPed({
+    model = "a_m_m_business_01",
+    coords = vec4(200.0, -900.0, 30.0, 180.0),
+    scenario = "WORLD_HUMAN_CLIPBOARD",
+    renderDistance = 15.0,
+    promptOptions = {
+        {
+            name = "talk",
+            label = "Talk",
+            control = 38,
+            distance = 2.5,
+            onSelect = function(data)
+                print(data.entity, data.distance)
+            end,
+        },
+        {
+            name = "trade",
+            label = "Trade",
+            control = 47,
+            distance = 2.5,
+            onSelect = function(data)
+                print("Trading with ped")
+            end,
+        },
+    },
+    promptSettings = {
+        position = "bottom-center",
+        distance = 2.5,
+    },
+})
+```
+
+<Callout type="warn">
+  Make sure ped models are valid and streamable. If a model fails to load, the ped will not spawn and no error may be thrown.
+</Callout>
 
 
 # Client Exports (/docs/waypoints/exports/Client)
