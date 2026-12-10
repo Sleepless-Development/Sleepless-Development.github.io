@@ -1130,6 +1130,117 @@ To add a new station type:
 ```
 
 
+# Configuration (/docs/grid/configuration)
+
+
+
+Shared settings live in `config.lua` at the resource root. The file returns the table.
+
+```lua
+local config = {
+    versionCheck = true,
+    cellSize = 100,
+    bufferSize = 1,
+    checkInterval = 500,
+    debug = false,
+    dynamicBuffer = {
+        enabled = true,
+        speedThreshold = 60,
+        restoreThreshold = 45,
+    },
+}
+
+return config
+```
+
+| Option                           | Type      | Default | Description                                                                  |
+| -------------------------------- | --------- | ------- | ---------------------------------------------------------------------------- |
+| `versionCheck`                   | `boolean` | `true`  | Check GitHub for a newer release on start                                    |
+| `cellSize`                       | `number`  | `100`   | Cell width and height in meters                                              |
+| `bufferSize`                     | `number`  | `1`     | Extra rings of cells to stream around the player                             |
+| `checkInterval`                  | `number`  | `500`   | Milliseconds between movement checks. The server never polls faster than 250 |
+| `debug`                          | `boolean` | `false` | Print cell enter and leave lines                                             |
+| `dynamicBuffer.enabled`          | `boolean` | `true`  | Shrink the streamed buffer while the player is moving fast                   |
+| `dynamicBuffer.speedThreshold`   | `number`  | `60`    | Miles per hour where streaming shrinks to the current cell                   |
+| `dynamicBuffer.restoreThreshold` | `number`  | `45`    | Miles per hour where the full buffer returns                                 |
+
+`restoreThreshold` must stay below `speedThreshold`. When it does not, the resource uses 15 mph under the shrink speed. Speed is the vehicle's while the player is inside one, and the ped's otherwise. The client follows the `routing` state from `sleepless_routing`.
+
+`debug` only enables those log lines. There is no test command.
+
+
+# Sleepless Grid (/docs/grid)
+
+
+
+
+
+A spatial grid other resources use to load and unload nearby world content. Players stream the cell they are standing in, plus a buffer around it.
+
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_grid" />
+
+## Features [#features]
+
+* **Cells** built from world X and Y. The default cell is 100 meters
+* **Streaming** of the current cell and the surrounding buffer
+* **Speed hysteresis** that shrinks streaming to the current cell while the player is moving fast
+* **Routing buckets** so occupancy and streaming stay inside the bucket the player is in
+* **Optional bucket names** when `sleepless_routing` is running
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+* [sleepless\_routing](https://github.com/Sleepless-Development/sleepless_routing) (optional, for bucket names)
+
+A framework bridge loads for Qbox, QBCore, ox\_core, or ESX.
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/Sleepless-Development/sleepless_grid/releases) from GitHub.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `sleepless_grid` folder in your server's resources directory. Keep the folder name so `exports.sleepless_grid` resolves.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`, before resources that subscribe to cells:
+
+    ```bash
+    ensure ox_lib
+    ensure sleepless_grid
+    ```
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+```lua
+exports.sleepless_grid:RegisterCellHandler(function(cellId, bucket)
+    lib.print.info('entered', cellId, bucket)
+end, function(cellId, bucket)
+    lib.print.info('left', cellId, bucket)
+end)
+```
+
+On the server, the same export receives the player id first.
+
+```lua
+local players = exports.sleepless_grid:getPlayersFromCell(coords)
+exports.sleepless_grid:triggerClientEventForCell(coords, 'myresource:client:cellUpdated', payload)
+```
+
+`getPlayersFromCell` lists players standing in the cell. `getSubscribersFromCell` lists players streaming it. Pass a bucket id, or a `sleepless_routing` bucket name, when the cell is not in the global world.
+
+
 # Configuration (/docs/gizmo/configuration)
 
 
@@ -1571,117 +1682,6 @@ exports.object_gizmo:useGizmo(entity, {
     end,
 })
 ```
-
-
-# Configuration (/docs/grid/configuration)
-
-
-
-Shared settings live in `config.lua` at the resource root. The file returns the table.
-
-```lua
-local config = {
-    versionCheck = true,
-    cellSize = 100,
-    bufferSize = 1,
-    checkInterval = 500,
-    debug = false,
-    dynamicBuffer = {
-        enabled = true,
-        speedThreshold = 60,
-        restoreThreshold = 45,
-    },
-}
-
-return config
-```
-
-| Option                           | Type      | Default | Description                                                                  |
-| -------------------------------- | --------- | ------- | ---------------------------------------------------------------------------- |
-| `versionCheck`                   | `boolean` | `true`  | Check GitHub for a newer release on start                                    |
-| `cellSize`                       | `number`  | `100`   | Cell width and height in meters                                              |
-| `bufferSize`                     | `number`  | `1`     | Extra rings of cells to stream around the player                             |
-| `checkInterval`                  | `number`  | `500`   | Milliseconds between movement checks. The server never polls faster than 250 |
-| `debug`                          | `boolean` | `false` | Print cell enter and leave lines                                             |
-| `dynamicBuffer.enabled`          | `boolean` | `true`  | Shrink the streamed buffer while the player is moving fast                   |
-| `dynamicBuffer.speedThreshold`   | `number`  | `60`    | Miles per hour where streaming shrinks to the current cell                   |
-| `dynamicBuffer.restoreThreshold` | `number`  | `45`    | Miles per hour where the full buffer returns                                 |
-
-`restoreThreshold` must stay below `speedThreshold`. When it does not, the resource uses 15 mph under the shrink speed. Speed is the vehicle's while the player is inside one, and the ped's otherwise. The client follows the `routing` state from `sleepless_routing`.
-
-`debug` only enables those log lines. There is no test command.
-
-
-# Sleepless Grid (/docs/grid)
-
-
-
-
-
-A spatial grid other resources use to load and unload nearby world content. Players stream the cell they are standing in, plus a buffer around it.
-
-<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_grid" />
-
-## Features [#features]
-
-* **Cells** built from world X and Y. The default cell is 100 meters
-* **Streaming** of the current cell and the surrounding buffer
-* **Speed hysteresis** that shrinks streaming to the current cell while the player is moving fast
-* **Routing buckets** so occupancy and streaming stay inside the bucket the player is in
-* **Optional bucket names** when `sleepless_routing` is running
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/communityox/ox_lib) (required)
-* [sleepless\_routing](https://github.com/Sleepless-Development/sleepless_routing) (optional, for bucket names)
-
-A framework bridge loads for Qbox, QBCore, ox\_core, or ESX.
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download a [release](https://github.com/Sleepless-Development/sleepless_grid/releases) from GitHub.
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `sleepless_grid` folder in your server's resources directory. Keep the folder name so `exports.sleepless_grid` resolves.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add the following to your `server.cfg`, before resources that subscribe to cells:
-
-    ```bash
-    ensure ox_lib
-    ensure sleepless_grid
-    ```
-  </div>
-</div>
-
-## Quick Start [#quick-start]
-
-```lua
-exports.sleepless_grid:RegisterCellHandler(function(cellId, bucket)
-    lib.print.info('entered', cellId, bucket)
-end, function(cellId, bucket)
-    lib.print.info('left', cellId, bucket)
-end)
-```
-
-On the server, the same export receives the player id first.
-
-```lua
-local players = exports.sleepless_grid:getPlayersFromCell(coords)
-exports.sleepless_grid:triggerClientEventForCell(coords, 'myresource:client:cellUpdated', payload)
-```
-
-`getPlayersFromCell` lists players standing in the cell. `getSubscribersFromCell` lists players streaming it. Pass a bucket id, or a `sleepless_routing` bucket name, when the cell is not in the global world.
 
 
 # Configuration (/docs/interact/configuration)
@@ -4434,6 +4434,147 @@ The resource includes a `_items.lua` reference file in its root directory contai
 * See the [Framework Setup](/docs/lootbox/framework-setup) page for detailed troubleshooting
 
 
+# Sleepless Ped Manager (/docs/pedmanager)
+
+
+
+
+
+A FiveM ped manager for spawning local peds within distance of players and adding target, interact, or prompt options to them. Uses `ox_lib` points for efficient distance-based spawning and despawning.
+
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_pedmanager" />
+
+<Callout type="info">
+  This resource is fully compatible with `ox_target`, `sleepless_interact`, and `sleepless_prompts` for adding interaction options to managed peds.
+</Callout>
+
+## Features [#features]
+
+* **Distance-Based Spawning** - Peds spawn and despawn based on player proximity using `ox_lib` points
+* **Animations & Scenarios** - Assign animations or scenarios to peds on spawn
+* **Prop Attachments** - Attach props to ped bones with configurable offsets
+* **Target Integration** - Built-in support for `ox_target`, `sleepless_interact`, and `sleepless_prompts` options
+* **Multi-Location Support** - Define multiple spawn coordinates for a single ped configuration
+* **Lifecycle Callbacks** - `onSpawn` and `onDespawn` callbacks for custom logic
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/overextended/ox_lib) (required)
+* [ox\_target](https://github.com/overextended/ox_target) (optional, for target options)
+* [sleepless\_interact](https://github.com/Sleepless-Development/sleepless_interact) (optional, for interact options)
+* [sleepless\_prompts](https://github.com/Sleepless-Development/sleepless_prompts) (optional, for prompt options)
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/Sleepless-Development/sleepless_pedmanager/releases) from GitHub.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `sleepless_pedmanager` folder in your server's resources directory.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`:
+
+    ```bash
+    ensure ox_lib
+    ensure sleepless_pedmanager
+    ```
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Basic Ped with Target Options [#basic-ped-with-target-options-step]
+
+    ```lua
+    local pedPoint = exports.sleepless_pedmanager:addPed({
+        model = "a_m_m_business_01",
+        coords = vec4(200.0, -900.0, 30.0, 180.0),
+        scenario = "WORLD_HUMAN_CLIPBOARD",
+        renderDistance = 15.0,
+        targetOptions = {
+            {
+                icon = "fas fa-comments",
+                label = "Talk",
+                serverEvent = "myresource:talkToNpc",
+            },
+        },
+    })
+    ```
+  </div>
+
+  <div className="fd-step">
+    ### Ped with Animation and Prop [#ped-with-animation-and-prop-step]
+
+    ```lua
+    local pedPoint = exports.sleepless_pedmanager:addPed({
+        model = "u_m_y_zombie_01",
+        coords = vec4(-1665.45, -3143.31, 13.99, 281.13),
+        renderDistance = 8.0,
+        animation = {
+            dict = "amb@code_human_in_bus_passenger_idles@female@tablet@idle_a",
+            anim = "idle_a",
+            flag = 63,
+        },
+        prop = {
+            propModel = "prop_cs_tablet",
+            bone = 28422,
+            rot = vec3(0.0, 0.0, 0.03),
+            pos = vec3(0.0, 0.0, 0.03),
+        },
+    })
+    ```
+  </div>
+
+  <div className="fd-step">
+    ### Ped with Prompt Options [#ped-with-prompt-options-step]
+
+    Requires [sleepless\_prompts](/docs/prompts). The prompt shows while the player is within `distance` of the ped.
+
+    ```lua
+    local pedPoint = exports.sleepless_pedmanager:addPed({
+        model = "a_m_m_business_01",
+        coords = vec4(200.0, -900.0, 30.0, 180.0),
+        renderDistance = 15.0,
+        promptOptions = {
+            {
+                name = "talk",
+                label = "Talk",
+                control = 38,
+                distance = 2.5,
+                onSelect = function(data)
+                    print(data.entity)
+                end,
+            },
+        },
+    })
+    ```
+
+    <Callout type="info">
+      The `addPed` export returns an `ox_lib` point instance that you can use to manage the ped's lifecycle. See the [Client Exports](/docs/pedmanager/exports/Client) page for the full API reference.
+    </Callout>
+  </div>
+</div>
+
+## Support [#support]
+
+If you need help or have questions:
+
+* [Discord](https://discord.gg/A2bDPbfgNP)
+* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_pedmanager/issues)
+
+
 # Configuration (/docs/prompts/configuration)
 
 
@@ -5433,35 +5574,163 @@ debug = true,
 * [GitHub Issues](https://github.com/Sleepless-Development/sleepless_routing/issues)
 
 
-# Sleepless Ped Manager (/docs/pedmanager)
+# Configuration (/docs/tasks/configuration)
+
+
+
+Shared settings live in `config.lua` at the resource root. The file returns the table. Players can move the panel, scale it, and turn the guide sprite off. Those choices are stored on that client and do not change this file.
+
+## Tracker [#tracker]
+
+| Option         | Type                | Default | Description                                                                    |
+| -------------- | ------------------- | ------- | ------------------------------------------------------------------------------ |
+| `title`        | `string`            | `Tasks` | Header label                                                                   |
+| `side`         | `'right' \| 'left'` | `right` | Starting edge. A saved position replaces this.                                 |
+| `top`          | `number`            | `18`    | Starting distance from the top of the screen, in vh                            |
+| `showDistance` | `boolean`           | `true`  | Meters beside the task title                                                   |
+| `showComplete` | `boolean`           | `true`  | Finished objectives stay in the list                                           |
+| `maxVisible`   | `number`            | `6`     | Tracked tasks kept on screen. The focused task is always included.             |
+| `completeHold` | `number`            | `2500`  | How long a finished task stays when `removeOnComplete` is set, in milliseconds |
+
+## Guide sprite [#guide-sprite]
+
+`indicator.enabled` is the default until the player changes it from the tracker settings.
+
+| Option         | Type                 | Default                   | Description                                                         |
+| -------------- | -------------------- | ------------------------- | ------------------------------------------------------------------- |
+| `enabled`      | `boolean`            | `true`                    | Draw the world guide sprite                                         |
+| `mode`         | `'focused' \| 'all'` | `focused`                 | `focused` follows the selected task. `all` marks each tracked task. |
+| `max`          | `number`             | `3`                       | Cap used when `mode` is `all`                                       |
+| `style`        | `string`             | `guide`                   | File name in `web/indicators`, without `.css`                       |
+| `scale`        | `number`             | `0.022`                   | On-screen height. Width is adjusted so the mark stays square.       |
+| `colors`       | `table`              | white, then the UI accent | Main color, then accent. `nil` uses the UI accent.                  |
+| `radiusX`      | `number`             | `0.42`                    | Horizontal ellipse radius in normalized screen space                |
+| `radiusY`      | `number`             | `0.36`                    | Vertical ellipse radius in normalized screen space                  |
+| `hideDistance` | `number`             | `4.0`                     | Hide the mark this close to the location, in meters                 |
+| `fadeDistance` | `number`             | `12.0`                    | Meters over which the mark fades out as the player arrives          |
+| `showDistance` | `boolean`            | `false`                   | Meters under the world mark. The tracker row has its own distance.  |
+
+`guide` is the directional mark. The other files in `web/indicators` match the [sleepless\_interact styles](/docs/interact/configuration#distant-indicator). Set `style` to the file name without `.css`.
+
+Off screen, the sprite rides an ellipse around the screen. On screen, it sits on the projected world point.
+
+## Blips [#blips]
+
+Used when a location sets `blip = true` or `area = true`.
+
+| Option       | Type      | Default | Description                             |
+| ------------ | --------- | ------- | --------------------------------------- |
+| `sprite`     | `number`  | `1`     | Point blip sprite                       |
+| `color`      | `number`  | `3`     | Point blip color                        |
+| `scale`      | `number`  | `0.85`  | Point blip scale                        |
+| `shortRange` | `boolean` | `false` | `false` keeps the blip on the pause map |
+| `areaColor`  | `number`  | `3`     | Radius blip color                       |
+| `areaAlpha`  | `number`  | `80`    | Radius blip alpha                       |
+| `areaRadius` | `number`  | `40.0`  | Radius when a location does not set one |
+
+## Focus [#focus]
+
+The focus key gives the tracker a cursor so the player can collapse tasks, change the active task, open settings, and unlock the layout.
+
+| Option        | Type              | Default                  | Description                                   |
+| ------------- | ----------------- | ------------------------ | --------------------------------------------- |
+| `key`         | `string \| false` | `GRAVE`                  | Default is `` ` ``. `false` disables the key. |
+| `description` | `string`          | `Focus the task tracker` | Keybind description                           |
+
+Escape leaves focus. The tracker does not take the cursor while the pause menu or another NUI is open.
+
+## Player layout [#player-layout]
+
+The panel starts locked, on the side from `config.tracker.side`.
+
+The lock beside the cog unlocks it. Drag the title bar to move it, and drag the blue corner grip to scale the whole panel. Lock it again when it sits where you want it. The grip is hidden while the panel is locked.
+
+The cog opens settings. There the player can turn the guide sprite off and reset the saved layout. `indicator.enabled` is the default until that choice is changed.
+
+Position, scale, and the sprite choice are saved for that client and kept across restarts. The lock itself is not saved, so the panel starts locked again after a resource restart. Collapsing the whole list is saved separately.
+
+In the browser preview those controls work without the focus key.
+
+## Debug [#debug]
+
+| Option         | Type      | Default | Description                                                |
+| -------------- | --------- | ------- | ---------------------------------------------------------- |
+| `debug`        | `boolean` | `false` | Register `tasks_demo`, `tasks_progress`, and `tasks_clear` |
+| `versionCheck` | `boolean` | `true`  | Check GitHub for a newer release on start                  |
+
+Leave `debug` false on a live server. Restart after you change it.
+
+## UI accent [#ui-accent]
+
+Set a shared accent in `server.cfg` before starting the resources:
+
+```bash
+setr sleepless:ui:primary "#31a4fc"
+```
+
+To override only this resource:
+
+```bash
+setr sleepless_tasks:ui:primary "#e87935"
+```
+
+Use a six-digit hex color. The resource convar overrides the shared convar. When neither is set, the tracker keeps its blue. An empty value inherits again. Invalid values fall back to the next valid setting. Restart the resource after changing a convar. Browser previews accept `?uiPrimary=%23e87935`.
+
+
+# Events (/docs/tasks/events)
+
+
+
+These are local client events. Listen with `AddEventHandler`. The task argument is a copy. Changing it does not change the tracker.
+
+```lua
+AddEventHandler('sleepless_tasks:client:completed', function(task)
+    if task.id ~= 'scrap' then return end
+end)
+```
+
+| Event                                  | Arguments         | When                                                                               |
+| -------------------------------------- | ----------------- | ---------------------------------------------------------------------------------- |
+| `sleepless_tasks:client:added`         | task              | A task was created or replaced                                                     |
+| `sleepless_tasks:client:updated`       | task              | A patch changed the task                                                           |
+| `sleepless_tasks:client:progressed`    | task, objectiveId | An objective count, meter, or completion changed                                   |
+| `sleepless_tasks:client:stageAdvanced` | task, stageIndex  | `autoAdvance` moved the task to the next stage                                     |
+| `sleepless_tasks:client:stageFinished` | task, stageIndex  | The stage is done and `autoAdvance` is false, so the task is waiting on `setStage` |
+| `sleepless_tasks:client:completed`     | task              | The last stage is done                                                             |
+| `sleepless_tasks:client:removed`       | id                | The task left the tracker                                                          |
+| `sleepless_tasks:client:focused`       | task              | That task became the focused guide                                                 |
+
+There are no server events. Read a player's task from the [server exports](/docs/tasks/exports/Server) when the server needs the current copy.
+
+
+# Sleepless Tasks (/docs/tasks)
 
 
 
 
 
-A FiveM ped manager for spawning local peds within distance of players and adding target, interact, or prompt options to them. Uses `ox_lib` points for efficient distance-based spawning and despawning.
+An on-screen task tracker for FiveM. Track several tasks at once, show counts and progress bars, and point the player at the current location.
 
-<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_pedmanager" />
+<ResourceLinks repo="https://github.com/Sleepless-Development/sleepless_tasks" />
 
-<Callout type="info">
-  This resource is fully compatible with `ox_target`, `sleepless_interact`, and `sleepless_prompts` for adding interaction options to managed peds.
-</Callout>
+<TaskDemo />
 
 ## Features [#features]
 
-* **Distance-Based Spawning** - Peds spawn and despawn based on player proximity using `ox_lib` points
-* **Animations & Scenarios** - Assign animations or scenarios to peds on spawn
-* **Prop Attachments** - Attach props to ped bones with configurable offsets
-* **Target Integration** - Built-in support for `ox_target`, `sleepless_interact`, and `sleepless_prompts` options
-* **Multi-Location Support** - Define multiple spawn coordinates for a single ped configuration
-* **Lifecycle Callbacks** - `onSpawn` and `onDespawn` callbacks for custom logic
+* Collapsible tracker for more than one task
+* Counts (`3/10`), meters, and progress bars
+* Staged tasks that advance when their required objectives are done
+* Optional point blips, radius blips, or both
+* A guide sprite that rides an ellipse off screen and sits on the world point when it is visible
+* The same indicator styles as [sleepless\_interact](/docs/interact/configuration#distant-indicator), plus `guide`
+* Client tasks for local scripts, and server tasks replicated per player
+* Optional long-term tasks saved per character in MySQL
+* A locked panel the player can unlock, move, and scale
 
 ## Dependencies [#dependencies]
 
-* [ox\_lib](https://github.com/overextended/ox_lib) (required)
-* [ox\_target](https://github.com/overextended/ox_target) (optional, for target options)
-* [sleepless\_interact](https://github.com/Sleepless-Development/sleepless_interact) (optional, for interact options)
-* [sleepless\_prompts](https://github.com/Sleepless-Development/sleepless_prompts) (optional, for prompt options)
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+* [oxmysql](https://github.com/communityox/oxmysql) (only for saved tasks)
 
 ## Installation [#installation]
 
@@ -5469,23 +5738,33 @@ A FiveM ped manager for spawning local peds within distance of players and addin
   <div className="fd-step">
     ### Download the Resource [#download-the-resource-step]
 
-    Download a [release](https://github.com/Sleepless-Development/sleepless_pedmanager/releases) from GitHub.
+    Download a [release](https://github.com/Sleepless-Development/sleepless_tasks/releases). The zip includes the built tracker.
+
+    From a git checkout, build the tracker before you start the resource:
+
+    ```bash
+    cd sleepless_tasks/web
+    bun i
+    bun run build
+    ```
+
+    `bun run start` opens a browser preview. The tracker is clickable there without the focus key.
   </div>
 
   <div className="fd-step">
     ### Add to Server [#add-to-server-step]
 
-    Place the `sleepless_pedmanager` folder in your server's resources directory.
+    Place the `sleepless_tasks` folder in your server's resources directory. Keep the folder name so `exports.sleepless_tasks` resolves.
   </div>
 
   <div className="fd-step">
     ### Configure Your Server [#configure-your-server-step]
 
-    Add the following to your `server.cfg`:
+    Add the following to your `server.cfg`, after `ox_lib`. Saved tasks also need `oxmysql` above this resource:
 
     ```bash
     ensure ox_lib
-    ensure sleepless_pedmanager
+    ensure sleepless_tasks
     ```
   </div>
 </div>
@@ -5494,84 +5773,196 @@ A FiveM ped manager for spawning local peds within distance of players and addin
 
 <div className="fd-steps">
   <div className="fd-step">
-    ### Basic Ped with Target Options [#basic-ped-with-target-options-step]
+    ### Track a task on this client [#track-a-task-on-this-client-step]
 
     ```lua
-    local pedPoint = exports.sleepless_pedmanager:addPed({
-        model = "a_m_m_business_01",
-        coords = vec4(200.0, -900.0, 30.0, 180.0),
-        scenario = "WORLD_HUMAN_CLIPBOARD",
-        renderDistance = 15.0,
-        targetOptions = {
+    local id = exports.sleepless_tasks:add({
+        title = 'Collect scrap',
+        objectives = {
+            { id = 'scrap', label = 'Scrap', required = 5 },
+        },
+        locations = {
             {
-                icon = "fas fa-comments",
-                label = "Talk",
-                serverEvent = "myresource:talkToNpc",
+                coords = vec3(2390.0, 3052.0, 48.0),
+                objective = 'scrap',
+                blip = true,
             },
         },
     })
+
+    exports.sleepless_tasks:addProgress(id, 'scrap', 1)
     ```
   </div>
 
   <div className="fd-step">
-    ### Ped with Animation and Prop [#ped-with-animation-and-prop-step]
+    ### Give the same task to one player [#give-the-same-task-to-one-player-step]
 
     ```lua
-    local pedPoint = exports.sleepless_pedmanager:addPed({
-        model = "u_m_y_zombie_01",
-        coords = vec4(-1665.45, -3143.31, 13.99, 281.13),
-        renderDistance = 8.0,
-        animation = {
-            dict = "amb@code_human_in_bus_passenger_idles@female@tablet@idle_a",
-            anim = "idle_a",
-            flag = 63,
-        },
-        prop = {
-            propModel = "prop_cs_tablet",
-            bone = 28422,
-            rot = vec3(0.0, 0.0, 0.03),
-            pos = vec3(0.0, 0.0, 0.03),
+    exports.sleepless_tasks:add(source, {
+        id = 'scrap',
+        title = 'Collect scrap',
+        objectives = {
+            { id = 'scrap', label = 'Scrap', required = 5 },
         },
     })
     ```
-  </div>
 
-  <div className="fd-step">
-    ### Ped with Prompt Options [#ped-with-prompt-options-step]
-
-    Requires [sleepless\_prompts](/docs/prompts). The prompt shows while the player is within `distance` of the ped.
-
-    ```lua
-    local pedPoint = exports.sleepless_pedmanager:addPed({
-        model = "a_m_m_business_01",
-        coords = vec4(200.0, -900.0, 30.0, 180.0),
-        renderDistance = 15.0,
-        promptOptions = {
-            {
-                name = "talk",
-                label = "Talk",
-                control = 38,
-                distance = 2.5,
-                onSelect = function(data)
-                    print(data.entity)
-                end,
-            },
-        },
-    })
-    ```
+    Server calls take a player id, a list of ids, or `-1` first. `-1` is everyone online at that moment.
 
     <Callout type="info">
-      The `addPed` export returns an `ox_lib` point instance that you can use to manage the ped's lifecycle. See the [Client Exports](/docs/pedmanager/exports/Client) page for the full API reference.
+      The [task model](/docs/tasks/tasks) covers objectives, stages, and locations. [Configuration](/docs/tasks/configuration) covers the panel, the guide sprite, and blip defaults. [Client exports](/docs/tasks/exports/Client) and [server exports](/docs/tasks/exports/Server) are the API. [Events](/docs/tasks/events) fire on the client when a task changes.
     </Callout>
   </div>
 </div>
 
-## Support [#support]
 
-If you need help or have questions:
+# Tasks (/docs/tasks/tasks)
 
-* [Discord](https://discord.gg/A2bDPbfgNP)
-* [GitHub Issues](https://github.com/Sleepless-Development/sleepless_pedmanager/issues)
+
+
+A task is one tracked entry. An objective is one line in that entry. A location is a world pin: a blip, an area, a guide sprite, or an arrival that completes an objective.
+
+Use a flat task for one step. Use `stages` when the player should finish one set of objectives before the next. Do not set `stages` and top-level `objectives` or `locations` on the same task.
+
+## Flat task [#flat-task]
+
+```lua
+exports.sleepless_tasks:add({
+    id = 'scrap',
+    title = 'Collect scrap',
+    description = 'The yard north of the city.',
+    objectives = {
+        { id = 'scrap', label = 'Scrap', current = 0, required = 5 },
+    },
+    locations = {
+        {
+            coords = vec3(2390.0, 3052.0, 48.0),
+            objective = 'scrap',
+            label = 'Yard',
+            blip = { sprite = 1, color = 3, scale = 0.85, label = 'Yard' },
+            area = { radius = 40.0, color = 3, alpha = 80 },
+        },
+    },
+})
+```
+
+`id` is optional. The client generates `task-1`, `task-2`, and so on. A server call that omits `id` generates one shared id, such as `srv-1`, for every player in that call. Pass your own id when you want to update that task later. Adding the same id again replaces the task. A saved task keeps its progress, stage, and tracked state.
+
+### Task fields [#task-fields]
+
+| Field              | Default   | Description                                                                                                |
+| ------------------ | --------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`               | generated | `string` or `number`. Client ids look like `task-1`. Server ids look like `srv-1`.                         |
+| `title`            | required  | Header on the card                                                                                         |
+| `description`      |           | Muted line under the title                                                                                 |
+| `tracked`          | `true`    | Untracked tasks leave the panel. The player can untrack from the client.                                   |
+| `indicator`        | `true`    | `false` hides the guide sprite for this task                                                               |
+| `autoAdvance`      | `true`    | Move to the next stage when the current one is done                                                        |
+| `removeOnComplete` | `false`   | Remove the task after `config.tracker.completeHold`                                                        |
+| `focus`            | `true`    | `false` does not take the guide away from the task that already has it                                     |
+| `persist`          | `false`   | Server only. Saves the task for that character. See [Saved tasks](/docs/tasks/exports/Server#saved-tasks). |
+| `stage`            | `1`       | Starting stage index or stage id                                                                           |
+| `objectives`       |           | Flat form. Do not combine with `stages`.                                                                   |
+| `locations`        |           | Flat form. Do not combine with `stages`.                                                                   |
+| `stages`           |           | Ordered steps. Do not combine with top-level `objectives` or `locations`.                                  |
+
+## Objectives [#objectives]
+
+An objective with `required` shows a count and a bar. The bar fills as `current` reaches `required`, and the objective completes at that point. `progress` (from 0 to 1) is a bar without a count. `current` without `required` shows the number only. An objective with neither is a checkbox: call `complete`. `text` is an extra muted line. `optional = true` does not block the stage. `bar = false` hides the bar.
+
+| Field      | Description                                                                |
+| ---------- | -------------------------------------------------------------------------- |
+| `id`       | Required. Used by progress calls and by `location.objective`.              |
+| `label`    | Required line of text                                                      |
+| `text`     | Extra muted line. `false` in a patch clears it.                            |
+| `current`  | Count so far                                                               |
+| `required` | Count that completes the objective and shows `current/required`            |
+| `progress` | Meter from 0 to 1. With `required`, `setMeter` also sets the count.        |
+| `optional` | Does not block the stage                                                   |
+| `complete` | Start the objective already done                                           |
+| `bar`      | `false` hides the bar. The bar is on when `required` or `progress` is set. |
+
+## Stages [#stages]
+
+```lua
+exports.sleepless_tasks:add({
+    id = 'blacksmith',
+    title = 'Learn blacksmithing',
+    stages = {
+        {
+            id = 'gather',
+            label = 'Gather materials',
+            objectives = {
+                { id = 'iron', label = 'Iron ore', current = 0, required = 10 },
+                { id = 'copper', label = 'Copper ore', current = 0, required = 10, optional = true },
+            },
+            locations = {
+                {
+                    coords = vec3(2976.96, 2828.04, 45.41),
+                    objective = 'iron',
+                    label = 'Iron mine',
+                    blip = { sprite = 618, color = 5, label = 'Iron mine' },
+                    area = { radius = 40.0, color = 5 },
+                },
+            },
+        },
+        {
+            id = 'smelt',
+            label = 'Smelt the ore',
+            objectives = {
+                { id = 'travel', label = 'Travel to the smelter' },
+                { id = 'smelt', label = 'Smelt iron', current = 0, required = 5 },
+            },
+            locations = {
+                {
+                    coords = vec3(1110.06, -2008.12, 31.06),
+                    objective = 'travel',
+                    label = 'Smelter',
+                    arrive = 4.0,
+                    blip = { sprite = 436, color = 1, label = 'Smelter', route = true },
+                    area = { radius = 20.0, color = 1 },
+                },
+            },
+        },
+    },
+})
+```
+
+Every required objective must be complete before the stage finishes. A stage made only of optional objectives does not finish by itself. With `autoAdvance`, the tracker moves to the next stage. On the last stage, the task completes even when `autoAdvance` is false. `setStage` takes a stage index or a stage id, and it is how you reopen a finished task.
+
+`removeOnComplete` leaves the finished task up for `config.tracker.completeHold` milliseconds, then removes it. A task that is already complete when you add it stays until you remove it.
+
+A stage `id` is optional. String ids are easier to pass to `setStage`. An omitted id becomes the stage index.
+
+## Locations [#locations]
+
+| Field       | Description                                                                         |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `coords`    | `vector3`, `vector4`, or `{ x, y, z }`                                              |
+| `objective` | Objective on the same stage. Required when `arrive` is set.                         |
+| `label`     | Name used for the blip when the blip has no label of its own                        |
+| `blip`      | `true` uses [blip defaults](/docs/tasks/configuration). A table overrides them.     |
+| `area`      | `true` uses the config area radius. A table can set `radius`, `color`, and `alpha`. |
+| `radius`    | Fallback radius when `area` is `true`                                               |
+| `indicator` | `false` keeps the blip and hides the guide sprite for this pin                      |
+| `arrive`    | Meters. Completes the linked objective when the player is inside that distance.     |
+
+### Blip fields [#blip-fields]
+
+| Field        | Description                                                                      |
+| ------------ | -------------------------------------------------------------------------------- |
+| `sprite`     | Blip sprite                                                                      |
+| `color`      | Blip color                                                                       |
+| `scale`      | Blip scale                                                                       |
+| `label`      | Pause-map label                                                                  |
+| `shortRange` | `false` keeps the blip on the pause map                                          |
+| `route`      | Draw a GPS route. Only the focused guide gets a route, and only on a point blip. |
+
+## What the player sees [#what-the-player-sees]
+
+The guide uses the nearest location of the first incomplete required objective, then the first incomplete optional, then a location that is not tied to an objective. Finished tasks have no guide. Blips draw for the current stage only. A location hides when its objective is complete.
+
+A finished task ignores further progress until `setStage`.
 
 
 # Configuration (/docs/waypoints/configuration)
@@ -6337,112 +6728,6 @@ end
 ```
 
 
-# Client Exports (/docs/gizmo/exports/Client)
-
-
-
-Client exports for opening the gizmo and reading the transform the player settled on. Option fields are documented on [Call Options](/docs/gizmo/options).
-
-The resource also emits local events. They are not networked.
-
-| Event                              | Arguments | When                                                          |
-| ---------------------------------- | --------- | ------------------------------------------------------------- |
-| `object_gizmo:client:editStarted`  | `entity`  | The gizmo has opened.                                         |
-| `object_gizmo:client:editFinished` | `result`  | The gizmo has closed. `result` matches the `useGizmo` return. |
-
-```lua
-AddEventHandler('object_gizmo:client:editFinished', function(result)
-    if not result.confirmed then return end
-    TriggerServerEvent('myresource:server:savedPlacement', result.position, result.rotation)
-end)
-```
-
-***
-
-## useGizmo [#usegizmo]
-
-Opens the gizmo on an entity and blocks until the player finishes, cancels, or the entity disappears.
-
-```lua
-local result = exports.object_gizmo:useGizmo(entity)
-local result = exports.object_gizmo:useGizmo(entity, options)
-local result = exports.object_gizmo:useGizmo(entity, distanceLimit)
-```
-
-### Parameters [#parameters]
-
-| Parameter | Type              | Description                                                         |
-| --------- | ----------------- | ------------------------------------------------------------------- |
-| `entity`  | `number`          | Entity handle to edit.                                              |
-| `options` | `table \| number` | [Call options](/docs/gizmo/options), or a distance limit in metres. |
-
-### Returns [#returns]
-
-Always a table.
-
-| Field       | Type      | Description                                                                                           |
-| ----------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| `handle`    | `number`  | The entity that was edited.                                                                           |
-| `position`  | `vector3` | Entity coordinates when the gizmo closed. After a cancel with restore, this is the original position. |
-| `rotation`  | `vector3` | Entity rotation when the gizmo closed.                                                                |
-| `cancelled` | `boolean` | `true` when the player cancelled, the gizmo was already open, or the entity was invalid.              |
-| `confirmed` | `boolean` | `true` when the player finished with the confirm control.                                             |
-
-Calling `useGizmo` while one is already open returns immediately with `cancelled = true` and does not change the open edit.
-
-### Example [#example]
-
-```lua
-local result = exports.object_gizmo:useGizmo(object, {
-    camera = 'gameplay',
-    pivot = 'center',
-    bounds = roomZone,
-})
-
-if result.confirmed then
-    lib.print.info(result.position, result.rotation)
-end
-```
-
-***
-
-## isGizmoActive [#isgizmoactive]
-
-```lua
-local active = exports.object_gizmo:isGizmoActive()
-```
-
-### Returns [#returns-1]
-
-| Type      | Description                           |
-| --------- | ------------------------------------- |
-| `boolean` | `true` while a gizmo session is open. |
-
-***
-
-## cancelGizmo [#cancelgizmo]
-
-Cancels the open gizmo. When restore-on-cancel is enabled, the entity returns to the transform it had when the gizmo opened.
-
-```lua
-exports.object_gizmo:cancelGizmo()
-```
-
-Does nothing if no gizmo is open.
-
-***
-
-## confirmGizmo [#confirmgizmo]
-
-Finishes the open gizmo and keeps the current transform.
-
-```lua
-exports.object_gizmo:confirmGizmo()
-```
-
-Does nothing if no gizmo is open.
-
-
 # Client Exports (/docs/grid/exports/Client)
 
 
@@ -6716,6 +7001,112 @@ local name = exports.sleepless_grid:getBucketName(bucket)
 ```
 
 Returns `nil` when routing is not running, or the bucket has no name.
+
+
+# Client Exports (/docs/gizmo/exports/Client)
+
+
+
+Client exports for opening the gizmo and reading the transform the player settled on. Option fields are documented on [Call Options](/docs/gizmo/options).
+
+The resource also emits local events. They are not networked.
+
+| Event                              | Arguments | When                                                          |
+| ---------------------------------- | --------- | ------------------------------------------------------------- |
+| `object_gizmo:client:editStarted`  | `entity`  | The gizmo has opened.                                         |
+| `object_gizmo:client:editFinished` | `result`  | The gizmo has closed. `result` matches the `useGizmo` return. |
+
+```lua
+AddEventHandler('object_gizmo:client:editFinished', function(result)
+    if not result.confirmed then return end
+    TriggerServerEvent('myresource:server:savedPlacement', result.position, result.rotation)
+end)
+```
+
+***
+
+## useGizmo [#usegizmo]
+
+Opens the gizmo on an entity and blocks until the player finishes, cancels, or the entity disappears.
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity)
+local result = exports.object_gizmo:useGizmo(entity, options)
+local result = exports.object_gizmo:useGizmo(entity, distanceLimit)
+```
+
+### Parameters [#parameters]
+
+| Parameter | Type              | Description                                                         |
+| --------- | ----------------- | ------------------------------------------------------------------- |
+| `entity`  | `number`          | Entity handle to edit.                                              |
+| `options` | `table \| number` | [Call options](/docs/gizmo/options), or a distance limit in metres. |
+
+### Returns [#returns]
+
+Always a table.
+
+| Field       | Type      | Description                                                                                           |
+| ----------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| `handle`    | `number`  | The entity that was edited.                                                                           |
+| `position`  | `vector3` | Entity coordinates when the gizmo closed. After a cancel with restore, this is the original position. |
+| `rotation`  | `vector3` | Entity rotation when the gizmo closed.                                                                |
+| `cancelled` | `boolean` | `true` when the player cancelled, the gizmo was already open, or the entity was invalid.              |
+| `confirmed` | `boolean` | `true` when the player finished with the confirm control.                                             |
+
+Calling `useGizmo` while one is already open returns immediately with `cancelled = true` and does not change the open edit.
+
+### Example [#example]
+
+```lua
+local result = exports.object_gizmo:useGizmo(object, {
+    camera = 'gameplay',
+    pivot = 'center',
+    bounds = roomZone,
+})
+
+if result.confirmed then
+    lib.print.info(result.position, result.rotation)
+end
+```
+
+***
+
+## isGizmoActive [#isgizmoactive]
+
+```lua
+local active = exports.object_gizmo:isGizmoActive()
+```
+
+### Returns [#returns-1]
+
+| Type      | Description                           |
+| --------- | ------------------------------------- |
+| `boolean` | `true` while a gizmo session is open. |
+
+***
+
+## cancelGizmo [#cancelgizmo]
+
+Cancels the open gizmo. When restore-on-cancel is enabled, the entity returns to the transform it had when the gizmo opened.
+
+```lua
+exports.object_gizmo:cancelGizmo()
+```
+
+Does nothing if no gizmo is open.
+
+***
+
+## confirmGizmo [#confirmgizmo]
+
+Finishes the open gizmo and keeps the current transform.
+
+```lua
+exports.object_gizmo:confirmGizmo()
+```
+
+Does nothing if no gizmo is open.
 
 
 # Client Exports (/docs/interact/exports/Client)
@@ -7594,6 +7985,209 @@ exports.sleepless_lootbox:removeRewardHook('vehicle')
 
 <Callout type="warn">
   If you register hooks from another resource, consider removing them in that resource's `onResourceStop` handler to prevent errors if the resource restarts.
+</Callout>
+
+
+# Client Exports (/docs/pedmanager/exports/Client)
+
+
+
+## addPed [#addped]
+
+Add a new ped to be handled by the manager. Supports target options, interact options, prompt options, animations, props, scenarios, and lifecycle callbacks.
+
+```lua
+local pedPoint = exports.sleepless_pedmanager:addPed(data)
+```
+
+### Parameters [#parameters]
+
+| Parameter | Type        | Description                                   |
+| --------- | ----------- | --------------------------------------------- |
+| `data`    | `PedConfig` | A table containing the ped configuration data |
+
+### PedConfig Properties [#pedconfig-properties]
+
+| Property          | Type                                                                                             | Required | Description                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`           | `string \| number`                                                                               | Yes      | A hash or string for the ped model                                                                                                             |
+| `coords`          | `vector4 \| vector4[] \| vector3 \| { x: number, y: number, z: number, w?: number } \| number[]` | Yes      | Spawn coordinates. A plain `{x, y, z}` table or a `[x, y, z, w]` array is accepted                                                             |
+| `heading`         | `number`                                                                                         | No       | Facing used when a coord has no `w`                                                                                                            |
+| `scenario`        | `string`                                                                                         | No       | The name of a scenario for the ped to play when spawned                                                                                        |
+| `animation`       | `table`                                                                                          | No       | Animation data (see below)                                                                                                                     |
+| `prop`            | `table`                                                                                          | No       | Prop attachment data (see below)                                                                                                               |
+| `targetOptions`   | `table`                                                                                          | No       | An array of [ox\_target options](https://overextended.dev/ox_target)                                                                           |
+| `interactOptions` | `table`                                                                                          | No       | A [sleepless\_interact Option or array of Options](/docs/interact/interact-options)                                                            |
+| `promptOptions`   | `table`                                                                                          | No       | A [sleepless\_prompts entry or array of entries](/docs/prompts/prompt-options). Registered on the ped while it is spawned                      |
+| `promptSettings`  | `table`                                                                                          | No       | Optional [world target settings](/docs/prompts/exports/Client#world-targets): `position`, `layout`, `separator`, `offset`, `order`, `distance` |
+| `renderDistance`  | `number`                                                                                         | No       | Distance from the player at which the ped spawns                                                                                               |
+| `onSpawn`         | `function(ped?: number)`                                                                         | No       | Callback called right **after** the ped is spawned                                                                                             |
+| `onDespawn`       | `function(ped?: number)`                                                                         | No       | Callback called right **before** the ped is despawned                                                                                          |
+
+### Animation Properties [#animation-properties]
+
+| Property | Type     | Required | Description          |
+| -------- | -------- | -------- | -------------------- |
+| `dict`   | `string` | Yes      | Animation dictionary |
+| `anim`   | `string` | Yes      | Animation name       |
+| `flag`   | `number` | No       | Animation flag       |
+
+### Prop Properties [#prop-properties]
+
+| Property    | Type               | Required | Description                                         |
+| ----------- | ------------------ | -------- | --------------------------------------------------- |
+| `propModel` | `string \| number` | Yes      | Model hash or string for the prop                   |
+| `bone`      | `string \| number` | Yes      | Bone name or index of the ped to attach the prop to |
+| `pos`       | `vec3`             | No       | Position offset of the prop relative to the bone    |
+| `rot`       | `vec3`             | No       | Rotation of the prop relative to the bone           |
+
+### Returns [#returns]
+
+| Type                             | Description                                                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `ox_lib point \| ox_lib point[]` | Returns a single `ox_lib` point if one coordinate was provided, or an array of points if multiple coordinates were provided |
+
+<Callout type="info">
+  Use either `scenario` **or** `animation`, not both. If both are provided, the scenario will be used.
+</Callout>
+
+### Example: Basic Ped with Target Options [#example-basic-ped-with-target-options]
+
+```lua
+local pedPoint = exports.sleepless_pedmanager:addPed({
+    model = "a_m_m_business_01",
+    coords = vec4(200.0, -900.0, 30.0, 180.0),
+    scenario = "WORLD_HUMAN_CLIPBOARD",
+    renderDistance = 15.0,
+    targetOptions = {
+        {
+            icon = "fas fa-comments",
+            label = "Talk",
+            serverEvent = "myresource:talkToNpc",
+        },
+    },
+})
+```
+
+### Example: Multiple Locations [#example-multiple-locations]
+
+```lua
+local pedPoints = exports.sleepless_pedmanager:addPed({
+    model = "a_m_m_business_01",
+    coords = {
+        vec4(-1665.45, -3143.31, 13.99, 281.13),
+        vec4(-1664.45, -3142.31, 13.99, 181.13),
+    },
+    scenario = "WORLD_HUMAN_STAND_IMPATIENT",
+    renderDistance = 10.0,
+})
+
+-- pedPoints is an array of ox_lib points when multiple coords are provided
+```
+
+### Example: Animation with Prop and Interact Options [#example-animation-with-prop-and-interact-options]
+
+```lua
+local pedPoints = exports.sleepless_pedmanager:addPed({
+    model = "u_m_y_zombie_01",
+    coords = {
+        vec4(-1665.4545, -3143.3169, 13.9914, 281.1344),
+        vec4(-1664.4545, -3142.3169, 13.9914, 181.1344),
+    },
+    renderDistance = 8.0,
+    animation = {
+        dict = "amb@code_human_in_bus_passenger_idles@female@tablet@idle_a",
+        anim = "idle_a",
+        flag = 63,
+    },
+    prop = {
+        propModel = "prop_cs_tablet",
+        bone = 28422,
+        rot = vec3(0.0, 0.0, 0.03),
+        pos = vec3(0.0, 0.0, 0.03),
+    },
+    targetOptions = {
+        {
+            icon = "fas fa-money-bill-alt",
+            label = "Something",
+            serverEvent = "some_event",
+        },
+    },
+    interactOptions = {
+        {
+            label = "Talk to Ped",
+            name = "talk_to_ped",
+            icon = "comments",
+            distance = 2.0,
+            onSelect = function(data)
+                print("Talking to ped")
+            end,
+            canInteract = function(entity, distance, coords, name)
+                return distance < 2.0
+            end,
+        },
+        {
+            label = "Trade with Ped",
+            name = "trade_with_ped",
+            icon = "hand-holding-dollar",
+            distance = 2.0,
+            cooldown = 1500,
+            onSelect = function(data)
+                print("Trading with ped")
+            end,
+        },
+    },
+    onSpawn = function(ped)
+        GiveWeaponToPed(ped, `WEAPON_RPG`, 100, false, true)
+        SetCurrentPedWeapon(ped, `WEAPON_RPG`, true)
+    end,
+    onDespawn = function(ped)
+        -- cleanup logic here
+    end,
+})
+```
+
+### Example: Prompt Options [#example-prompt-options]
+
+`promptOptions` is passed to `sleepless_prompts:addLocalEntity` when the ped spawns, and removed when it despawns. `sleepless_prompts` has to be started. Each entry needs a `label` and a `control`, `keybind`, `key`, or `icon`.
+
+`export` runs on the resource that called `addPed`. `onSelect` wins when both are set, same as prompts.
+
+```lua
+local pedPoint = exports.sleepless_pedmanager:addPed({
+    model = "a_m_m_business_01",
+    coords = vec4(200.0, -900.0, 30.0, 180.0),
+    scenario = "WORLD_HUMAN_CLIPBOARD",
+    renderDistance = 15.0,
+    promptOptions = {
+        {
+            name = "talk",
+            label = "Talk",
+            control = 38,
+            distance = 2.5,
+            onSelect = function(data)
+                print(data.entity, data.distance)
+            end,
+        },
+        {
+            name = "trade",
+            label = "Trade",
+            control = 47,
+            distance = 2.5,
+            onSelect = function(data)
+                print("Trading with ped")
+            end,
+        },
+    },
+    promptSettings = {
+        position = "bottom-center",
+        distance = 2.5,
+    },
+})
+```
+
+<Callout type="warn">
+  Make sure ped models are valid and streamable. If a model fails to load, the ped will not spawn and no error may be thrown.
 </Callout>
 
 
@@ -9032,207 +9626,373 @@ exports.sleepless_routing:moveEntityToGlobalBucket(vehicle)
 ```
 
 
-# Client Exports (/docs/pedmanager/exports/Client)
+# Client Exports (/docs/tasks/exports/Client)
 
 
 
-## addPed [#addped]
+Call these with `exports.sleepless_tasks`. They change the local tracker.
 
-Add a new ped to be handled by the manager. Supports target options, interact options, prompt options, animations, props, scenarios, and lifecycle callbacks.
+Load the helper if you want `tasks.*` instead of the export on every call:
 
 ```lua
-local pedPoint = exports.sleepless_pedmanager:addPed(data)
+client_script '@sleepless_tasks/init.lua'
 ```
 
-### Parameters [#parameters]
+```lua
+tasks.add({
+    title = 'Collect scrap',
+    objectives = {
+        { id = 'scrap', label = 'Scrap', required = 5 },
+    },
+})
+```
 
-| Parameter | Type        | Description                                   |
-| --------- | ----------- | --------------------------------------------- |
-| `data`    | `PedConfig` | A table containing the ped configuration data |
+Mutations return `true`, or `nil` and `{ code, message }`. `add` returns the task id. `get` and `getAll` return copies. Changing a copy does not change the tracker. A missing title, or any other payload the resource cannot use, raises an error.
 
-### PedConfig Properties [#pedconfig-properties]
+| Code                | Meaning                                               |
+| ------------------- | ----------------------------------------------------- |
+| `missing_task`      | That id is not on this client                         |
+| `missing_objective` | That objective is not on the task                     |
+| `missing_stage`     | That stage index or id is not on the task             |
+| `remote_task`       | The server owns this task. Change it from the server. |
 
-| Property          | Type                                                                                             | Required | Description                                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model`           | `string \| number`                                                                               | Yes      | A hash or string for the ped model                                                                                                             |
-| `coords`          | `vector4 \| vector4[] \| vector3 \| { x: number, y: number, z: number, w?: number } \| number[]` | Yes      | Spawn coordinates. A plain `{x, y, z}` table or a `[x, y, z, w]` array is accepted                                                             |
-| `heading`         | `number`                                                                                         | No       | Facing used when a coord has no `w`                                                                                                            |
-| `scenario`        | `string`                                                                                         | No       | The name of a scenario for the ped to play when spawned                                                                                        |
-| `animation`       | `table`                                                                                          | No       | Animation data (see below)                                                                                                                     |
-| `prop`            | `table`                                                                                          | No       | Prop attachment data (see below)                                                                                                               |
-| `targetOptions`   | `table`                                                                                          | No       | An array of [ox\_target options](https://overextended.dev/ox_target)                                                                           |
-| `interactOptions` | `table`                                                                                          | No       | A [sleepless\_interact Option or array of Options](/docs/interact/interact-options)                                                            |
-| `promptOptions`   | `table`                                                                                          | No       | A [sleepless\_prompts entry or array of entries](/docs/prompts/prompt-options). Registered on the ped while it is spawned                      |
-| `promptSettings`  | `table`                                                                                          | No       | Optional [world target settings](/docs/prompts/exports/Client#world-targets): `position`, `layout`, `separator`, `offset`, `order`, `distance` |
-| `renderDistance`  | `number`                                                                                         | No       | Distance from the player at which the ped spawns                                                                                               |
-| `onSpawn`         | `function(ped?: number)`                                                                         | No       | Callback called right **after** the ped is spawned                                                                                             |
-| `onDespawn`       | `function(ped?: number)`                                                                         | No       | Callback called right **before** the ped is despawned                                                                                          |
+Focus, collapse, and untrack stay on this client, including for server tasks. An untrack survives the next server sync until the server itself changes `tracked`. A finished task ignores further progress until `setStage`.
 
-### Animation Properties [#animation-properties]
+Field tables for a task, objective, stage, and location are on the [Tasks](/docs/tasks/tasks) page.
 
-| Property | Type     | Required | Description          |
-| -------- | -------- | -------- | -------------------- |
-| `dict`   | `string` | Yes      | Animation dictionary |
-| `anim`   | `string` | Yes      | Animation name       |
-| `flag`   | `number` | No       | Animation flag       |
+***
 
-### Prop Properties [#prop-properties]
+## add [#add]
 
-| Property    | Type               | Required | Description                                         |
-| ----------- | ------------------ | -------- | --------------------------------------------------- |
-| `propModel` | `string \| number` | Yes      | Model hash or string for the prop                   |
-| `bone`      | `string \| number` | Yes      | Bone name or index of the ped to attach the prop to |
-| `pos`       | `vec3`             | No       | Position offset of the prop relative to the bone    |
-| `rot`       | `vec3`             | No       | Rotation of the prop relative to the bone           |
-
-### Returns [#returns]
-
-| Type                             | Description                                                                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `ox_lib point \| ox_lib point[]` | Returns a single `ox_lib` point if one coordinate was provided, or an array of points if multiple coordinates were provided |
-
-<Callout type="info">
-  Use either `scenario` **or** `animation`, not both. If both are provided, the scenario will be used.
-</Callout>
-
-### Example: Basic Ped with Target Options [#example-basic-ped-with-target-options]
+Create or replace a local task. Removed when the calling resource stops. Returns the id.
 
 ```lua
-local pedPoint = exports.sleepless_pedmanager:addPed({
-    model = "a_m_m_business_01",
-    coords = vec4(200.0, -900.0, 30.0, 180.0),
-    scenario = "WORLD_HUMAN_CLIPBOARD",
-    renderDistance = 15.0,
-    targetOptions = {
+local id = exports.sleepless_tasks:add({
+    title = 'Collect scrap',
+    objectives = {
+        { id = 'scrap', label = 'Scrap', required = 5 },
+    },
+})
+```
+
+Adding the same id again replaces that task.
+
+***
+
+## update [#update]
+
+Change `title`, `description`, `tracked`, `indicator`, `autoAdvance`, or `removeOnComplete`. Pass `description = false` to clear the description.
+
+```lua
+exports.sleepless_tasks:update(id, {
+    title = 'Collect more scrap',
+    description = false,
+})
+```
+
+***
+
+## remove [#remove]
+
+Remove one task.
+
+```lua
+exports.sleepless_tasks:remove(id)
+```
+
+***
+
+## removeAll [#removeall]
+
+Remove every task currently shown on this client. This does not clear the server copy. The next server update for that task sends it again.
+
+```lua
+exports.sleepless_tasks:removeAll()
+```
+
+***
+
+## addProgress [#addprogress]
+
+Add to a count. `amount` defaults to 1.
+
+```lua
+local ok, err = exports.sleepless_tasks:addProgress(id, 'scrap', 1)
+if not ok then
+    lib.print.error(err.message)
+end
+```
+
+***
+
+## setProgress [#setprogress]
+
+Set the count. A value below `required` opens the objective again.
+
+```lua
+exports.sleepless_tasks:setProgress(id, 'scrap', 3)
+```
+
+***
+
+## setMeter [#setmeter]
+
+Set a meter from 0 to 1. When the objective has `required`, this also sets the count.
+
+```lua
+exports.sleepless_tasks:setMeter(id, 'scrap', 0.4)
+```
+
+***
+
+## complete [#complete]
+
+Complete an objective. Use this for a checkbox objective that has no count.
+
+```lua
+exports.sleepless_tasks:complete(id, 'travel')
+```
+
+***
+
+## setObjective [#setobjective]
+
+Change `label`, `text`, `optional`, `bar`, `required`, `current`, or `progress`. Pass `text = false` to clear the extra line.
+
+```lua
+exports.sleepless_tasks:setObjective(id, 'scrap', {
+    label = 'Clean scrap',
+    required = 8,
+})
+```
+
+***
+
+## setStage [#setstage]
+
+Show a stage by index or id. This also reopens a finished task. Indexes start at 1.
+
+```lua
+exports.sleepless_tasks:setStage(id, 'smelt')
+exports.sleepless_tasks:setStage(id, 2)
+```
+
+***
+
+## setTracked [#settracked]
+
+Track or untrack. `tracked` must be `true` or `false`.
+
+```lua
+exports.sleepless_tasks:setTracked(id, false)
+```
+
+***
+
+## setFocus [#setfocus]
+
+Focus a tracked task and expand it.
+
+```lua
+exports.sleepless_tasks:setFocus(id)
+```
+
+***
+
+## getFocus [#getfocus]
+
+Id of the focused task, or `nil`.
+
+```lua
+local focusId = exports.sleepless_tasks:getFocus()
+```
+
+***
+
+## get [#get]
+
+A copy of one task, or `nil`.
+
+```lua
+local task = exports.sleepless_tasks:get(id)
+```
+
+The copy includes `id`, `title`, `description`, `tracked`, `indicator`, `autoAdvance`, `removeOnComplete`, `persist`, `stage`, `stageId`, `stageIndex`, `finished`, `focused`, `remote`, and `stages`.
+
+***
+
+## getAll [#getall]
+
+A copy of every task.
+
+```lua
+local tasks = exports.sleepless_tasks:getAll()
+```
+
+***
+
+## hide [#hide]
+
+Hide the panel and the guide sprite. Blips stay.
+
+```lua
+exports.sleepless_tasks:hide()
+```
+
+***
+
+## show [#show]
+
+Show the panel and the guide sprite.
+
+```lua
+exports.sleepless_tasks:show()
+```
+
+
+# Server Exports (/docs/tasks/exports/Server)
+
+
+
+Server exports take a target first: a player id, a list of ids, or `-1`. `-1` is everyone online at that moment. Someone who joins later does not receive that task. Add it from your own player-loaded handler if they should. Offline ids are skipped. If nobody in the target is online, the call returns `no_players`.
+
+Each player gets an independent copy. Omit `id` and every player in that call shares one generated id (`srv-1`). Pass an id when you need to update the task later.
+
+The arguments after the target match the [client exports](/docs/tasks/exports/Client). There is no server `hide`, `show`, or `getFocus`.
+
+```lua
+local id = exports.sleepless_tasks:add(source, {
+    id = 'scrap',
+    title = 'Collect scrap',
+    removeOnComplete = true,
+    objectives = {
+        { id = 'scrap', label = 'Scrap', required = 5 },
+    },
+})
+
+exports.sleepless_tasks:addProgress(source, id, 'scrap', 1)
+exports.sleepless_tasks:setFocus(source, id)
+
+local task = exports.sleepless_tasks:get(source, id)
+```
+
+`bad_target` means the target was not a player id, a list, or `-1`. The other error codes match the client.
+
+## Who owns the task [#who-owns-the-task]
+
+A server task uses the same id on the client. If the player already had a local task with that id, the server copy replaces it. Local progress calls then return `remote_task`.
+
+Focus and collapse stay on the client. A player untrack stays on the client for a task that is not saved. A server change to `tracked` wins over that untrack.
+
+Arrival on a server task is checked on the server. The player must be within `arrive` plus 3 meters. The client does not complete that objective itself.
+
+Tasks without `persist` stay in memory until they are removed, the player disconnects, or the resource that created them stops. Restarting sleepless\_tasks clears them too.
+
+## Saved tasks [#saved-tasks]
+
+Set `persist = true` to keep the task for that character. Pass your own id. [oxmysql](https://github.com/communityox/oxmysql) must be started before this resource, and the player needs a character id from qbx, qb, esx, or ox\_core. The `sleepless_tasks` table is created on start. A client `add` cannot set `persist`.
+
+```lua
+exports.sleepless_tasks:add(source, {
+    id = 'blacksmith',
+    persist = true,
+    title = 'Learn blacksmithing',
+    stages = {
         {
-            icon = "fas fa-comments",
-            label = "Talk",
-            serverEvent = "myresource:talkToNpc",
+            id = 'gather',
+            objectives = {
+                { id = 'iron', label = 'Iron ore', required = 10 },
+            },
         },
     },
 })
 ```
 
-### Example: Multiple Locations [#example-multiple-locations]
+The row is restored when that character comes online and when this resource restarts. Call `add` again with the same id to refresh the title, stages, and locations. Saved progress, the current stage, and `tracked` stay. Objective ids that are still present keep their counts. New objectives start from the values in that call. Use stable string ids on stages and objectives so a later edit still matches.
+
+`remove` deletes that row. `removeAll` deletes every saved task for that character. To start a task over, remove it and add it again.
+
+A player untrack is saved for a persistent task. `setTracked` still changes it. `removeOnComplete` deletes the row after the hold. If the player leaves during that hold, the finished task is removed the next time they connect.
+
+`no_character` means the target is online but has no character id yet. Missing `oxmysql`, or a persistent task with no id, raises an error.
+
+## add [#add]
 
 ```lua
-local pedPoints = exports.sleepless_pedmanager:addPed({
-    model = "a_m_m_business_01",
-    coords = {
-        vec4(-1665.45, -3143.31, 13.99, 281.13),
-        vec4(-1664.45, -3142.31, 13.99, 181.13),
-    },
-    scenario = "WORLD_HUMAN_STAND_IMPATIENT",
-    renderDistance = 10.0,
-})
-
--- pedPoints is an array of ox_lib points when multiple coords are provided
-```
-
-### Example: Animation with Prop and Interact Options [#example-animation-with-prop-and-interact-options]
-
-```lua
-local pedPoints = exports.sleepless_pedmanager:addPed({
-    model = "u_m_y_zombie_01",
-    coords = {
-        vec4(-1665.4545, -3143.3169, 13.9914, 281.1344),
-        vec4(-1664.4545, -3142.3169, 13.9914, 181.1344),
-    },
-    renderDistance = 8.0,
-    animation = {
-        dict = "amb@code_human_in_bus_passenger_idles@female@tablet@idle_a",
-        anim = "idle_a",
-        flag = 63,
-    },
-    prop = {
-        propModel = "prop_cs_tablet",
-        bone = 28422,
-        rot = vec3(0.0, 0.0, 0.03),
-        pos = vec3(0.0, 0.0, 0.03),
-    },
-    targetOptions = {
-        {
-            icon = "fas fa-money-bill-alt",
-            label = "Something",
-            serverEvent = "some_event",
-        },
-    },
-    interactOptions = {
-        {
-            label = "Talk to Ped",
-            name = "talk_to_ped",
-            icon = "comments",
-            distance = 2.0,
-            onSelect = function(data)
-                print("Talking to ped")
-            end,
-            canInteract = function(entity, distance, coords, name)
-                return distance < 2.0
-            end,
-        },
-        {
-            label = "Trade with Ped",
-            name = "trade_with_ped",
-            icon = "hand-holding-dollar",
-            distance = 2.0,
-            cooldown = 1500,
-            onSelect = function(data)
-                print("Trading with ped")
-            end,
-        },
-    },
-    onSpawn = function(ped)
-        GiveWeaponToPed(ped, `WEAPON_RPG`, 100, false, true)
-        SetCurrentPedWeapon(ped, `WEAPON_RPG`, true)
-    end,
-    onDespawn = function(ped)
-        -- cleanup logic here
-    end,
-})
-```
-
-### Example: Prompt Options [#example-prompt-options]
-
-`promptOptions` is passed to `sleepless_prompts:addLocalEntity` when the ped spawns, and removed when it despawns. `sleepless_prompts` has to be started. Each entry needs a `label` and a `control`, `keybind`, `key`, or `icon`.
-
-`export` runs on the resource that called `addPed`. `onSelect` wins when both are set, same as prompts.
-
-```lua
-local pedPoint = exports.sleepless_pedmanager:addPed({
-    model = "a_m_m_business_01",
-    coords = vec4(200.0, -900.0, 30.0, 180.0),
-    scenario = "WORLD_HUMAN_CLIPBOARD",
-    renderDistance = 15.0,
-    promptOptions = {
-        {
-            name = "talk",
-            label = "Talk",
-            control = 38,
-            distance = 2.5,
-            onSelect = function(data)
-                print(data.entity, data.distance)
-            end,
-        },
-        {
-            name = "trade",
-            label = "Trade",
-            control = 47,
-            distance = 2.5,
-            onSelect = function(data)
-                print("Trading with ped")
-            end,
-        },
-    },
-    promptSettings = {
-        position = "bottom-center",
-        distance = 2.5,
+exports.sleepless_tasks:add(-1, {
+    id = 'meeting',
+    title = 'Come to the hall',
+    objectives = {
+        { id = 'arrive', label = 'Reach the hall' },
     },
 })
 ```
 
-<Callout type="warn">
-  Make sure ped models are valid and streamable. If a model fails to load, the ped will not spawn and no error may be thrown.
-</Callout>
+## update [#update]
+
+```lua
+exports.sleepless_tasks:update(source, id, { title = 'Collect more scrap' })
+```
+
+## remove [#remove]
+
+```lua
+exports.sleepless_tasks:remove({ source, otherId }, id)
+```
+
+## removeAll [#removeall]
+
+Removes the tasks this server is storing for that player, and tells their client to delete those ids. Tasks that exist only on the client stay.
+
+```lua
+exports.sleepless_tasks:removeAll(source)
+```
+
+## Progress [#progress]
+
+`addProgress`, `setProgress`, `setMeter`, `complete`, and `setObjective` take the target, then the same arguments as the client.
+
+```lua
+exports.sleepless_tasks:addProgress(source, id, 'scrap', 1)
+exports.sleepless_tasks:setProgress(source, id, 'scrap', 4)
+exports.sleepless_tasks:setMeter(source, id, 'scrap', 0.8)
+exports.sleepless_tasks:complete(source, id, 'arrive')
+exports.sleepless_tasks:setObjective(source, id, 'scrap', { required = 8 })
+```
+
+## setStage [#setstage]
+
+```lua
+exports.sleepless_tasks:setStage(source, id, 2)
+```
+
+## setTracked [#settracked]
+
+```lua
+exports.sleepless_tasks:setTracked(source, id, true)
+```
+
+## setFocus [#setfocus]
+
+```lua
+exports.sleepless_tasks:setFocus(source, id)
+```
+
+## get [#get]
+
+A copy of that player's task, or `nil` when they do not have it. `get` takes one player id, not a list or `-1`.
+
+```lua
+local task = exports.sleepless_tasks:get(source, id)
+```
+
+## getAll [#getall]
+
+A copy of every task on that player. Takes one player id.
+
+```lua
+local tasks = exports.sleepless_tasks:getAll(source)
+```
 
 
 # Client Exports (/docs/waypoints/exports/Client)

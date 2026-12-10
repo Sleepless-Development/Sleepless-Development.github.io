@@ -44,6 +44,14 @@
   - Exports
     - [Client Exports](/docs/waypoints/exports/Client)
     - [Server Exports](/docs/waypoints/exports/Server)
+- Tasks
+  - [Sleepless Tasks](/docs/tasks)
+  - [Tasks](/docs/tasks/tasks)
+  - [Configuration](/docs/tasks/configuration)
+  - Exports
+    - [Client Exports](/docs/tasks/exports/Client)
+    - [Server Exports](/docs/tasks/exports/Server)
+  - [Events](/docs/tasks/events)
 - Routing
   - [Sleepless Routing](/docs/routing)
   - Exports
