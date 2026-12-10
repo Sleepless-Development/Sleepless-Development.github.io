@@ -70,7 +70,7 @@ The HTML does not change. Themes only restyle these nodes:
           .icon-plus
         .label
         .hold                   only when the prompt has holdTime
-          .hold-fill            width is set in JS (0–100%)
+          .hold-fill            scale follows `--hold` (0-1)
       .sep                      between items
 ```
 
@@ -115,11 +115,11 @@ Do not use `backdrop-filter`. It cannot see GTA and paints black. Panels are bla
 
 Copy `web/themes/modern.css` or `web/themes/minimal.css` and rename `[data-theme="..."]`. At minimum, cover:
 
-1. **`.group`** — padding, border, background, radius, shadow
-2. **`.label`** — size, weight, tracking
-3. **`.item.is-active .label`** — put `--primary` here, not on every idle label
-4. **`.hold-fill`** — JS only changes `width`. Leave `.hold` transparent so only the fill shows
-5. **`.icon-fallback`** — the letter key used when an icon image is missing
+1. **`.group`**: padding, border, background, radius, shadow
+2. **`.label`**: size, weight, tracking
+3. **`.item.is-active .label`**: put `--primary` here, not on every idle label
+4. **`.hold-fill`**: the prompt sets `--hold` from `0` to `1`. The fill uses `transform: scaleX(var(--hold))`. Leave `.hold` transparent so only the fill shows
+5. **`.icon-fallback`**: the letter key used when an icon image is missing
 
 `.group` layout, slots, and enter/leave animation live in `style.css`. Keep those in the base sheet.
 

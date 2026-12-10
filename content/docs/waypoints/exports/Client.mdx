@@ -8,7 +8,7 @@ All client-side exports for creating and managing waypoints locally on the playe
 
 ## create
 
-Creates a new 3D waypoint at the specified coordinates with customizable appearance and behavior.
+Creates a new 3D waypoint at the specified coordinates with customizable appearance and behavior. Removed when the calling resource stops.
 
 ```lua
 local id = exports.sleepless_waypoints:create(data)
@@ -353,7 +353,7 @@ end
 
 ## createTimer
 
-Creates a world-space DUI timer on this client. The plate is centered on `coords`.
+Creates a world-space DUI timer on this client. The plate is centered on `coords`. Removed when the calling resource stops.
 
 ```lua
 local id = exports.sleepless_waypoints:createTimer(data)

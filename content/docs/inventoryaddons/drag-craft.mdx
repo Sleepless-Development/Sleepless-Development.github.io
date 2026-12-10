@@ -6,7 +6,7 @@ A simple crafting system using inventory drag-and-drop hooks. Players craft item
 
 ## Configuration
 
-Recipes are defined in `dragcraft/config.lua`. Each recipe key is a pair of item names separated by a space — these are the two items the player drags onto each other.
+Recipes are defined in `dragcraft/config.lua`. Each recipe key is a pair of item names separated by a space. These are the two items the player drags onto each other.
 
 ### Recipe Properties
 
@@ -119,7 +119,7 @@ exports.sleepless_inventory_addons:addRecipe(key, data)
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `key` | `string` | The recipe key — two item names separated by a space (e.g., `'garbage scrapmetal'`) |
+| `key` | `string` | The recipe key: two item names separated by a space (e.g., `'garbage scrapmetal'`) |
 | `data` | `table` | The recipe data. Must include `costs` and `result` |
 | `target` | `number?` | Optional player id to sync the recipe UI to. Omit (or pass `nil`) to sync all players |
 

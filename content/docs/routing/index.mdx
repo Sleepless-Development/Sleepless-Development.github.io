@@ -14,7 +14,7 @@ A server-side routing bucket helper. Give an instance a name, move a player into
 - **Named buckets** so callers store a name instead of a raw bucket id
 - **Clusters** so several buckets share one id for player lists and client events
 - **Reserved buckets** for the shared world and a hidden instance
-- **Replicated player state** for `currentBucket`, `oldBucket`, and `currentBucketName`
+- **Replicated player state** on `routing` (`bucket`, `previous`, `name`)
 - **Entities follow the player**: the occupied vehicle and objects attached to the ped move too
 - **Population control** on each named bucket
 
@@ -26,28 +26,28 @@ A server-side routing bucket helper. Give an instance a name, move a player into
 | `1` | Hidden bucket. Population is disabled. `routePlayerToHiddenBucket` sends a player here. |
 | `2+` | Named buckets from `createBucketId` or `requestBucketId`. |
 
-`currentBucketName` is `nil` for the global and hidden buckets.
+`routing.name` is `nil` for the global and hidden buckets.
 
 <Callout type="warn">
-  Restarting `sleepless_routing` moves every online player back to bucket `0`, clears `currentBucketName`, and forgets named buckets and clusters.
+  Restarting `sleepless_routing` moves every online player back to bucket `0`, replaces `routing`, and forgets named buckets and clusters.
 </Callout>
 
 ## Player state
 
-Moving a player replicates three state bag fields on that player:
+Moving a player replicates one state bag, `routing`, on that player:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `currentBucket` | `number` | Bucket they were moved into |
-| `oldBucket` | `number` | Bucket they were in before that move |
-| `currentBucketName` | `string \| nil` | Registered name, or `nil` when the bucket has no name |
+| `bucket` | `number` | Bucket they were moved into |
+| `previous` | `number \| nil` | Bucket they were in before that move |
+| `name` | `string \| nil` | Registered name, or `nil` when the bucket has no name |
 
-`0` is a real bucket. Check `== nil` when you need to know whether the state has been set.
+`0` is a real bucket. A missing `routing` table means the state has not been set.
 
 ```lua
-AddStateBagChangeHandler('currentBucket', ('player:%s'):format(cache.serverId), function(_, _, bucket)
-    local name = LocalPlayer.state.currentBucketName
-    lib.print.info(bucket, name)
+AddStateBagChangeHandler('routing', ('player:%s'):format(cache.serverId), function(_, _, routing)
+    if type(routing) ~= 'table' then return end
+    lib.print.info(routing.bucket, routing.name)
 end)
 ```
 
@@ -84,7 +84,7 @@ ensure sleepless_routing
 
 Other players in the same vehicle move with the player. A later `setBucketOptions` call can change population or lockdown on a bucket that already exists. `getPlayersInBucket` returns whoever is in it right now. `triggerClientEventForBucket` sends one client event to those players through `lib.triggerClientEvent`.
 
-`currentBucket` stays aligned when another resource moves the player with `SetPlayerRoutingBucket`. The state bag updates from `onPlayerBucketChange`.
+`routing` stays aligned when another resource moves the player with `SetPlayerRoutingBucket`. The state bag updates from `onPlayerBucketChange`.
 
 ```lua
 lib.callback.register('myresource:enterHouse', function(source, propertyId)
