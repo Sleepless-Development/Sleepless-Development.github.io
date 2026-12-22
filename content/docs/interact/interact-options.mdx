@@ -15,6 +15,7 @@ All interact actions are formatted as an array containing objects with the follo
 ---@field holdTime? number Makes the option a press and hold and sets how long it should be held for (milliseconds).
 ---@field canInteract? fun(entity: number, distance: number, coords: vector3, name: string): boolean? A function to determine if the option can be interacted with.
 ---@field hideWhenEmpty? boolean Override `config.hideWhenEmpty` for this option. True hides the distant marker when this option is invalid. False keeps it.
+---@field requireLookAt? boolean Override `config.requireLookAt` for this option. False opens it from proximity and line of sight.
 ---@field name? string A unique identifier for the option.
 ---@field resource? string The resource that registered the option.
 ---@field offset? vector3 A relative offset from the entity's position.
@@ -47,6 +48,7 @@ All interact actions are formatted as an array containing objects with the follo
 | `holdTime` | `number` | No | Press-and-hold duration in milliseconds |
 | `canInteract` | `function` | No | Function to determine if the option can be interacted with |
 | `hideWhenEmpty` | `boolean` | No | Overrides `config.hideWhenEmpty` for this option. `true` hides the distant marker when the option is invalid. `false` keeps it. Takes priority over the type default. |
+| `requireLookAt` | `boolean` | No | Overrides `config.requireLookAt` for this option. `false` opens it from proximity and line of sight while the point is in range and on screen. `true` still requires the reticle when the global setting is off. |
 | `name` | `string` | No | A unique identifier for the option |
 | `resource` | `string` | No | The resource that registered the option |
 | `offset` | `vector3` | No | Relative offset from the entity's position |
@@ -114,6 +116,16 @@ local options = {
         distance = 1.5,
         holdTime = 3000,
         serverEvent = "myresource:robPed",
+    },
+    {
+        label = "Open Door",
+        name = "open_door",
+        icon = "door-open",
+        distance = 2.0,
+        requireLookAt = false,
+        onSelect = function(data)
+            print("Opening door", data.coords)
+        end,
     },
 }
 ```

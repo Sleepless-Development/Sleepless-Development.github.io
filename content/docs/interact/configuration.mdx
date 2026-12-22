@@ -124,8 +124,8 @@ config.showKeyBindBehavior = 'toggle'
 |--------|------|---------|-------------|
 | `maxInteractDistance` | `number` | `5.0` | Maximum distance at which interact indicator sprites are rendered. Keep low for performance. |
 | `maxIndicators` | `number` | `8` | Max distant marker sprites drawn per frame. The active prompt is not counted. Raise it in busy areas if dots vanish when many targets are nearby. |
-| `requireLookAt` | `boolean` | `true` | If true, the prompt only opens when the target is inside `lookRadius` of the reticle. If false, the closest valid nearby interact opens without aiming. |
-| `lookRadius` | `number` | `0.05` | How close to screen center a target must be to open the prompt. Units are a fraction of screen height. Raise it to aim looser. Ignored when `requireLookAt` is false. |
+| `requireLookAt` | `boolean` | `true` | Default look-at rule for options. If true, an option opens only when the target is inside `lookRadius` of the reticle, unless that option sets `requireLookAt` to `false`. If false, options open from proximity and line of sight unless the option sets `requireLookAt` to `true`. An aimed target still wins over a nearby proximity prompt. |
+| `lookRadius` | `number` | `0.05` | How close to screen center a target must be to open a look-at option. Units are a fraction of screen height. Raise it to aim looser. Options with `requireLookAt` false ignore this. |
 | `autoCenter` | `boolean` | `true` | If true, entity options without `offset`, `offsetAbsolute`, or `bones` are placed at the model bounding-box center instead of the entity origin. |
 | `requireLos` | `boolean` | `true` | Hide interacts the player cannot see. |
 | `losFlags` | `number` | `17` | What blocks line of sight. `1` world, `2` vehicles, `4` peds, `16` objects. |
