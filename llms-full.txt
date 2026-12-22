@@ -53,6 +53,449 @@ Restart the affected resources after changing convars. Existing NUI and DUI page
 The convar controls the primary accent. Intentional colors such as errors, loot rarity, white action icons, and explicitly supplied waypoint or timer colors keep their meaning. Resources that only display ox\_lib menus use ox\_lib's own theme settings.
 
 
+# Configuration (/docs/gizmo/configuration)
+
+
+
+The configuration file is `config.lua` in the resource root. These values are the defaults for every `useGizmo` call. A single call can override them. See [Call Options](/docs/gizmo/options).
+
+`Config.debug` registers `/testGizmo`. Leave it `false` on a live server. The command lets any player spawn a prop.
+
+## Editor [#editor]
+
+```lua
+Config.camera = 'orbit'
+Config.mode = 'translate'
+Config.space = 'world'
+Config.pivot = 'center'
+Config.gizmoSize = 0.5
+Config.enableScale = false
+```
+
+| Option        | Type                                     | Default       | Description                                                                                                                                                                        |
+| ------------- | ---------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `camera`      | `'gameplay'` \| `'orbit'`                | `'orbit'`     | `orbit` takes a scripted camera. Drag empty space to orbit, and scroll to zoom. `gameplay` keeps the player camera. `G` releases the cursor so they can look.                      |
+| `mode`        | `'translate'` \| `'rotate'` \| `'scale'` | `'translate'` | Mode when the gizmo opens. `scale` is ignored unless `enableScale` is true.                                                                                                        |
+| `space`       | `'world'` \| `'local'`                   | `'world'`     | `world` aligns the handles to the world. `local` aligns them to the entity.                                                                                                        |
+| `pivot`       | `'origin'` \| `'center'`                 | `'center'`    | `center` uses the model bounding box and rotates around that point. `origin` sits on the entity position scripts already save. The returned `position` is still the entity origin. |
+| `gizmoSize`   | `number`                                 | `0.5`         | Screen-space size of the handles.                                                                                                                                                  |
+| `enableScale` | `boolean`                                | `false`       | Shows scale mode on `S`. Scale does not affect collisions and resets once physics run.                                                                                             |
+
+## Camera Orbit [#camera-orbit]
+
+Used only when the camera mode is `orbit`.
+
+```lua
+Config.orbit = {
+    minRadius = 1.5,
+    maxRadius = 25.0,
+    zoomStep = 0.75,
+    sensitivity = 0.005,
+    blend = 250,
+}
+```
+
+| Option        | Type     | Default | Description                                                |
+| ------------- | -------- | ------- | ---------------------------------------------------------- |
+| `minRadius`   | `number` | `1.5`   | Closest the orbit camera can sit, in metres.               |
+| `maxRadius`   | `number` | `25.0`  | Farthest the orbit camera can sit, in metres.              |
+| `zoomStep`    | `number` | `0.75`  | Metres added or removed per scroll step.                   |
+| `sensitivity` | `number` | `0.005` | Mouse drag sensitivity.                                    |
+| `blend`       | `number` | `250`   | Milliseconds to blend into and out of the scripted camera. |
+
+## Highlight [#highlight]
+
+Objects get an outline. Peds are faded with `pedAlpha`. `SetEntityDrawOutline` is not used on a ped.
+
+```lua
+Config.outlineColor = { r = 255, g = 255, b = 255, a = 255 }
+Config.outlineShader = 0
+Config.pedAlpha = 200
+```
+
+| Option          | Type             | Default | Description                                      |
+| --------------- | ---------------- | ------- | ------------------------------------------------ |
+| `outlineColor`  | `{ r, g, b, a }` | white   | Outline colour. Each channel is `0` to `255`.    |
+| `outlineShader` | `number`         | `0`     | `0` is a hard edge. `1` is a softer filled edge. |
+| `pedAlpha`      | `number`         | `200`   | Ped alpha while the gizmo is open. `0` to `255`. |
+
+## Movement Limits And Physics [#movement-limits-and-physics]
+
+```lua
+Config.freezeEntity = true
+Config.freezePlayer = false
+Config.disableCollision = false
+Config.playerCanMove = false
+Config.requestControl = true
+```
+
+| Option             | Type      | Default | Description                                                                   |
+| ------------------ | --------- | ------- | ----------------------------------------------------------------------------- |
+| `freezeEntity`     | `boolean` | `true`  | Freeze the entity while editing, then restore the freeze state it had before. |
+| `freezePlayer`     | `boolean` | `false` | Freeze the player ped for the edit.                                           |
+| `disableCollision` | `boolean` | `false` | Turn entity collision off for the edit, then turn it back on.                 |
+| `playerCanMove`    | `boolean` | `false` | When `false`, movement controls are blocked so `W` does not walk.             |
+| `requestControl`   | `boolean` | `true`  | Request network control before editing a networked entity.                    |
+
+`distanceLimit` and `bounds` are per call. They are not config keys. See [Call Options](/docs/gizmo/options#bounds).
+
+## Controls [#controls]
+
+```lua
+Config.enableCancel = true
+Config.snapToGround = true
+Config.enableSnapToggle = true
+Config.enableCopy = true
+Config.snapEnabled = false
+Config.translationSnap = 0.25
+Config.rotationSnap = 15
+Config.scaleSnap = 0.1
+```
+
+| Option             | Type      | Default | Description                                                              |
+| ------------------ | --------- | ------- | ------------------------------------------------------------------------ |
+| `enableCancel`     | `boolean` | `true`  | `Esc` restores the entity to the transform it had when the gizmo opened. |
+| `snapToGround`     | `boolean` | `true`  | Show the ground-snap control.                                            |
+| `enableSnapToggle` | `boolean` | `true`  | Show the snap toggle.                                                    |
+| `enableCopy`       | `boolean` | `true`  | Show the copy control. Copies `vec3` position and `vec3` rotation.       |
+| `snapEnabled`      | `boolean` | `false` | Start with snap already on.                                              |
+| `translationSnap`  | `number`  | `0.25`  | Snap step in metres while snap is on.                                    |
+| `rotationSnap`     | `number`  | `15`    | Snap step in degrees while snap is on.                                   |
+| `scaleSnap`        | `number`  | `0.1`   | Scale snap step while snap is on.                                        |
+
+## HUD [#hud]
+
+When `sleepless_prompts` is started and `prompts` is not `false`, the controls use a prompt strip. Otherwise they use ox\_lib text UI, which also prints the live position and rotation when `showCoords` is true.
+
+```lua
+Config.prompts = true
+Config.promptPosition = 'bottom-center'
+Config.promptLayout = 'row'
+Config.textUiPosition = 'right-center'
+Config.showCoords = true
+```
+
+| Option           | Type                  | Default           | Description                                                                                   |
+| ---------------- | --------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| `prompts`        | `boolean`             | `true`            | Use sleepless\_prompts when that resource is started. `false` always uses text UI.            |
+| `promptPosition` | `string`              | `'bottom-center'` | Prompt slot. See [Prompts](/docs/prompts).                                                    |
+| `promptLayout`   | `'row'` \| `'column'` | `'row'`           | Prompt layout.                                                                                |
+| `textUiPosition` | `string`              | `'right-center'`  | ox\_lib text UI position when prompts are not showing.                                        |
+| `showCoords`     | `boolean`             | `true`            | Include position and rotation in the text UI. The prompt strip does not repeat these numbers. |
+
+## Debug [#debug]
+
+```lua
+Config.debug = false
+```
+
+| Option  | Type      | Default | Description                                                 |
+| ------- | --------- | ------- | ----------------------------------------------------------- |
+| `debug` | `boolean` | `false` | Register `/testGizmo`. Do not enable this on a live server. |
+
+
+# Object Gizmo (/docs/gizmo)
+
+
+
+
+
+A drop-in 3D gizmo for moving, rotating, and optionally scaling entities. `exports.object_gizmo:useGizmo(entity)` blocks until the player finishes and returns `handle`, `position`, and `rotation`.
+
+<ResourceLinks repo="https://github.com/DemiAutomatic/object_gizmo" />
+
+<Callout type="info">
+  Keep the resource folder named `object_gizmo`. Existing scripts that call `exports.object_gizmo:useGizmo` keep working. `cancelled` and `confirmed` are extra result fields and are safe to ignore.
+</Callout>
+
+## Features [#features]
+
+* Translate, rotate, and optional scale handles drawn with Three.js
+* Gameplay camera, or a scripted orbit camera, chosen per call
+* World or local space
+* Handles on the entity origin, or on the model bounds center
+* Snap to ground, grid snap, and copy the transform to the clipboard
+* Distance limit and an ox\_lib zone bounds limit
+* Control strip uses [sleepless\_prompts](/docs/prompts) when that resource is running, and ox\_lib text UI otherwise
+* Outline on objects, and a fade on peds
+
+## Dependencies [#dependencies]
+
+* [ox\_lib](https://github.com/communityox/ox_lib) (required)
+* [sleepless\_prompts](/docs/prompts) (optional)
+
+## Installation [#installation]
+
+<div className="fd-steps">
+  <div className="fd-step">
+    ### Download the Resource [#download-the-resource-step]
+
+    Download a [release](https://github.com/DemiAutomatic/object_gizmo/releases) or clone the repository. The gizmo UI is the built `web/dist` folder. You do not need to build it unless you change `web/src`.
+  </div>
+
+  <div className="fd-step">
+    ### Add to Server [#add-to-server-step]
+
+    Place the `object_gizmo` folder in your server's resources directory.
+  </div>
+
+  <div className="fd-step">
+    ### Configure Your Server [#configure-your-server-step]
+
+    Add the following to your `server.cfg`, after `ox_lib`:
+
+    ```bash
+    ensure ox_lib
+    ensure object_gizmo
+    ```
+
+    Start `sleepless_prompts` as well if you want the prompt strip. It is not a dependency.
+  </div>
+
+  <div className="fd-step">
+    ### Configure the Resource [#configure-the-resource-step]
+
+    Edit `config.lua` for the defaults every call inherits. See [Configuration](/docs/gizmo/configuration). Pass a table to `useGizmo` when one placement needs different settings. See [Call Options](/docs/gizmo/options).
+  </div>
+</div>
+
+## Quick Start [#quick-start]
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity)
+
+if result.confirmed then
+    print(result.position, result.rotation)
+end
+```
+
+A number as the second argument is a distance limit, in metres, measured from the entity origin when the gizmo opened:
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity, 2.5)
+```
+
+Switch the camera for a single call without changing `config.lua`:
+
+```lua
+exports.object_gizmo:useGizmo(entity, { camera = 'gameplay' })
+exports.object_gizmo:useGizmo(entity, { camera = 'orbit' })
+```
+
+## Controls [#controls]
+
+Players can rebind these under Settings, Key Bindings, FiveM.
+
+| Key      | Action                                             |
+| -------- | -------------------------------------------------- |
+| W        | Translate                                          |
+| R        | Rotate                                             |
+| S        | Scale, when scale is enabled for that call         |
+| Q        | World / local                                      |
+| Left Alt | Snap to ground                                     |
+| G        | Release the cursor so the gameplay camera can look |
+| X        | Toggle snap                                        |
+| C        | Copy the transform                                 |
+| Enter    | Finish                                             |
+| Esc      | Cancel and restore                                 |
+
+G is not used while the camera mode is `orbit`. Drag empty space to orbit, and scroll to zoom.
+
+Enter from the chat command that opened the gizmo is ignored. Press Enter again after the gizmo is open to finish.
+
+## Test Command [#test-command]
+
+`/testGizmo` is registered only when `Config.debug` is `true`. Leave that off on a live server. The command spawns a prop, or a ped, in front of the player.
+
+```lua
+/testGizmo
+/testGizmo prop_bench_01a
+/testGizmo ped
+/testGizmo ped a_f_y_business_01
+/testGizmo orbit
+/testGizmo orbit ped
+/testGizmo gameplay prop_barrier_work05
+```
+
+## Locales [#locales]
+
+Set the language with the `ox:locale` convar, for example `setr ox:locale "de"`.
+
+Available: `cs`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `pt-br`, `ru`, `sv`, `tr`.
+
+## Support [#support]
+
+If you need help or have questions:
+
+* [Discord](https://discord.gg/A2bDPbfgNP)
+* [GitHub Issues](https://github.com/DemiAutomatic/object_gizmo/issues)
+
+
+# Call Options (/docs/gizmo/options)
+
+
+
+Pass a table as the second argument of `useGizmo` to override [config.lua](/docs/gizmo/configuration) for that edit only. Omitted keys keep the config value.
+
+A number is shorthand for `distanceLimit`:
+
+```lua
+exports.object_gizmo:useGizmo(entity, 2.5)
+```
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    camera = 'orbit',
+    pivot = 'center',
+    enableScale = true,
+    distanceLimit = 4.0,
+})
+```
+
+## Editor [#editor]
+
+| Option            | Type                                     | Description                                                                 |
+| ----------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `camera`          | `'gameplay'` \| `'orbit'`                | Camera for this edit.                                                       |
+| `mode`            | `'translate'` \| `'rotate'` \| `'scale'` | Starting mode.                                                              |
+| `space`           | `'world'` \| `'local'`                   | `relative` is accepted and treated as `local`.                              |
+| `pivot`           | `'origin'` \| `'center'`                 | Where the handles sit. The returned position is always the entity origin.   |
+| `enableScale`     | `boolean`                                | Allow scale mode on this call.                                              |
+| `enableRotate`    | `boolean`                                | Allow rotate mode. Default `true`.                                          |
+| `enableTranslate` | `boolean`                                | Allow translate mode. Default `true`.                                       |
+| `gizmoSize`       | `number`                                 | Handle size.                                                                |
+| `axes`            | `{ x, y, z }`                            | GTA axes. `z = false` hides the vertical handle. Missing axes stay visible. |
+
+## Orbit [#orbit]
+
+`orbit` is merged over `Config.orbit`. Set only the fields this call should change.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    camera = 'orbit',
+    orbit = {
+        minRadius = 2.0,
+        maxRadius = 8.0,
+        zoomStep = 0.5,
+    },
+})
+```
+
+| Field         | Type     | Description                         |
+| ------------- | -------- | ----------------------------------- |
+| `minRadius`   | `number` | Closest orbit distance, in metres.  |
+| `maxRadius`   | `number` | Farthest orbit distance, in metres. |
+| `zoomStep`    | `number` | Scroll step, in metres.             |
+| `sensitivity` | `number` | Drag sensitivity.                   |
+| `blend`       | `number` | Camera blend, in milliseconds.      |
+
+## Bounds [#bounds]
+
+`bounds` keeps the entity origin inside a volume. The check is that zone's `contains`, so a rotated box and a poly thickness behave the same as they do elsewhere in ox\_lib.
+
+Pass a zone you already created:
+
+```lua
+local room = lib.zones.box({
+    coords = vec3(100.0, 200.0, 30.0),
+    size = vec3(4.0, 4.0, 3.0),
+    rotation = 45,
+})
+
+exports.object_gizmo:useGizmo(entity, {
+    bounds = room,
+})
+```
+
+Or pass a definition. It uses the same fields as `lib.zones.box`, `lib.zones.sphere`, or `lib.zones.poly`, plus `type`. The temporary zone is removed when the gizmo closes. A zone you created yourself is left in place.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    bounds = {
+        type = 'sphere',
+        coords = GetEntityCoords(entity),
+        radius = 3.0,
+        debug = true,
+    },
+})
+```
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    bounds = {
+        type = 'poly',
+        points = {
+            vec3(100.0, 200.0, 30.0),
+            vec3(104.0, 200.0, 30.0),
+            vec3(104.0, 204.0, 30.0),
+            vec3(100.0, 204.0, 30.0),
+        },
+        thickness = 4.0,
+    },
+})
+```
+
+`debug = true` on a definition draws the zone for the edit.
+
+If the entity starts outside the zone, and the zone center is inside, the entity is pulled to the edge when the gizmo opens. Dragging past the edge stops on it. The prompt shows the limit. `distanceLimit` still applies, and the entity has to satisfy both.
+
+<Callout type="info">
+  Bounds constrain the entity origin, which is the `position` you get back. With `pivot = 'center'`, the handles can stop before the zone edge by the distance from the origin to the model center.
+</Callout>
+
+## Distance [#distance]
+
+| Option          | Type      | Description                                                                               |
+| --------------- | --------- | ----------------------------------------------------------------------------------------- |
+| `distanceLimit` | `number`  | Max metres from `origin`. `0` or omitting it disables the limit.                          |
+| `origin`        | `vector3` | Point the distance is measured from. Default is the entity position when the gizmo opens. |
+
+## Highlight And Physics [#highlight-and-physics]
+
+| Option             | Type             | Description                                                  |
+| ------------------ | ---------------- | ------------------------------------------------------------ |
+| `outline`          | `boolean`        | Draw the outline. Default `true`. Peds fade instead.         |
+| `outlineColor`     | `{ r, g, b, a }` | Outline colour for this call.                                |
+| `outlineShader`    | `number`         | `0` hard edge, `1` softer edge.                              |
+| `pedAlpha`         | `number`         | Ped alpha while editing.                                     |
+| `freezeEntity`     | `boolean`        | Freeze the entity, then restore the previous freeze state.   |
+| `freezePlayer`     | `boolean`        | Freeze the player ped.                                       |
+| `disableCollision` | `boolean`        | Disable entity collision for the edit, then turn it back on. |
+| `playerCanMove`    | `boolean`        | Allow the player to walk while the gizmo is open.            |
+| `requestControl`   | `boolean`        | Request network control of a networked entity.               |
+
+## Controls And HUD [#controls-and-hud]
+
+| Option             | Type                  | Description                                                                      |
+| ------------------ | --------------------- | -------------------------------------------------------------------------------- |
+| `enableCancel`     | `boolean`             | `Esc` cancels and can restore the entity.                                        |
+| `restoreOnCancel`  | `boolean`             | Put the entity back when the edit is cancelled. Default `true`.                  |
+| `snapToGround`     | `boolean`             | Show ground snap.                                                                |
+| `enableSnapToggle` | `boolean`             | Show the snap toggle.                                                            |
+| `snap`             | `boolean`             | Start with snap on. Matches `Config.snapEnabled`.                                |
+| `translationSnap`  | `number`              | Metres while snap is on.                                                         |
+| `rotationSnap`     | `number`              | Degrees while snap is on.                                                        |
+| `scaleSnap`        | `number`              | Scale step while snap is on.                                                     |
+| `enableCopy`       | `boolean`             | Show the copy control.                                                           |
+| `prompts`          | `boolean`             | Use sleepless\_prompts for this call when it is started. `false` forces text UI. |
+| `promptPosition`   | `string`              | Prompt slot for this call.                                                       |
+| `promptLayout`     | `'row'` \| `'column'` | Prompt layout for this call.                                                     |
+| `textUiPosition`   | `string`              | Text UI position for this call.                                                  |
+| `showCoords`       | `boolean`             | Print position and rotation in the text UI.                                      |
+
+## onChange [#onchange]
+
+Called while the entity is moving. `confirmed` is `false` until the player finishes. Errors in the callback are caught and do not close the gizmo.
+
+```lua
+exports.object_gizmo:useGizmo(entity, {
+    onChange = function(update)
+        print(update.position)
+    end,
+})
+```
+
+
 # Configuration (/docs/crafting/configuration)
 
 
@@ -1241,449 +1684,6 @@ exports.sleepless_grid:triggerClientEventForCell(coords, 'myresource:client:cell
 `getPlayersFromCell` lists players standing in the cell. `getSubscribersFromCell` lists players streaming it. Pass a bucket id, or a `sleepless_routing` bucket name, when the cell is not in the global world.
 
 
-# Configuration (/docs/gizmo/configuration)
-
-
-
-The configuration file is `config.lua` in the resource root. These values are the defaults for every `useGizmo` call. A single call can override them. See [Call Options](/docs/gizmo/options).
-
-`Config.debug` registers `/testGizmo`. Leave it `false` on a live server. The command lets any player spawn a prop.
-
-## Editor [#editor]
-
-```lua
-Config.camera = 'orbit'
-Config.mode = 'translate'
-Config.space = 'world'
-Config.pivot = 'center'
-Config.gizmoSize = 0.5
-Config.enableScale = false
-```
-
-| Option        | Type                                     | Default       | Description                                                                                                                                                                        |
-| ------------- | ---------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `camera`      | `'gameplay'` \| `'orbit'`                | `'orbit'`     | `orbit` takes a scripted camera. Drag empty space to orbit, and scroll to zoom. `gameplay` keeps the player camera. `G` releases the cursor so they can look.                      |
-| `mode`        | `'translate'` \| `'rotate'` \| `'scale'` | `'translate'` | Mode when the gizmo opens. `scale` is ignored unless `enableScale` is true.                                                                                                        |
-| `space`       | `'world'` \| `'local'`                   | `'world'`     | `world` aligns the handles to the world. `local` aligns them to the entity.                                                                                                        |
-| `pivot`       | `'origin'` \| `'center'`                 | `'center'`    | `center` uses the model bounding box and rotates around that point. `origin` sits on the entity position scripts already save. The returned `position` is still the entity origin. |
-| `gizmoSize`   | `number`                                 | `0.5`         | Screen-space size of the handles.                                                                                                                                                  |
-| `enableScale` | `boolean`                                | `false`       | Shows scale mode on `S`. Scale does not affect collisions and resets once physics run.                                                                                             |
-
-## Camera Orbit [#camera-orbit]
-
-Used only when the camera mode is `orbit`.
-
-```lua
-Config.orbit = {
-    minRadius = 1.5,
-    maxRadius = 25.0,
-    zoomStep = 0.75,
-    sensitivity = 0.005,
-    blend = 250,
-}
-```
-
-| Option        | Type     | Default | Description                                                |
-| ------------- | -------- | ------- | ---------------------------------------------------------- |
-| `minRadius`   | `number` | `1.5`   | Closest the orbit camera can sit, in metres.               |
-| `maxRadius`   | `number` | `25.0`  | Farthest the orbit camera can sit, in metres.              |
-| `zoomStep`    | `number` | `0.75`  | Metres added or removed per scroll step.                   |
-| `sensitivity` | `number` | `0.005` | Mouse drag sensitivity.                                    |
-| `blend`       | `number` | `250`   | Milliseconds to blend into and out of the scripted camera. |
-
-## Highlight [#highlight]
-
-Objects get an outline. Peds are faded with `pedAlpha`. `SetEntityDrawOutline` is not used on a ped.
-
-```lua
-Config.outlineColor = { r = 255, g = 255, b = 255, a = 255 }
-Config.outlineShader = 0
-Config.pedAlpha = 200
-```
-
-| Option          | Type             | Default | Description                                      |
-| --------------- | ---------------- | ------- | ------------------------------------------------ |
-| `outlineColor`  | `{ r, g, b, a }` | white   | Outline colour. Each channel is `0` to `255`.    |
-| `outlineShader` | `number`         | `0`     | `0` is a hard edge. `1` is a softer filled edge. |
-| `pedAlpha`      | `number`         | `200`   | Ped alpha while the gizmo is open. `0` to `255`. |
-
-## Movement Limits And Physics [#movement-limits-and-physics]
-
-```lua
-Config.freezeEntity = true
-Config.freezePlayer = false
-Config.disableCollision = false
-Config.playerCanMove = false
-Config.requestControl = true
-```
-
-| Option             | Type      | Default | Description                                                                   |
-| ------------------ | --------- | ------- | ----------------------------------------------------------------------------- |
-| `freezeEntity`     | `boolean` | `true`  | Freeze the entity while editing, then restore the freeze state it had before. |
-| `freezePlayer`     | `boolean` | `false` | Freeze the player ped for the edit.                                           |
-| `disableCollision` | `boolean` | `false` | Turn entity collision off for the edit, then turn it back on.                 |
-| `playerCanMove`    | `boolean` | `false` | When `false`, movement controls are blocked so `W` does not walk.             |
-| `requestControl`   | `boolean` | `true`  | Request network control before editing a networked entity.                    |
-
-`distanceLimit` and `bounds` are per call. They are not config keys. See [Call Options](/docs/gizmo/options#bounds).
-
-## Controls [#controls]
-
-```lua
-Config.enableCancel = true
-Config.snapToGround = true
-Config.enableSnapToggle = true
-Config.enableCopy = true
-Config.snapEnabled = false
-Config.translationSnap = 0.25
-Config.rotationSnap = 15
-Config.scaleSnap = 0.1
-```
-
-| Option             | Type      | Default | Description                                                              |
-| ------------------ | --------- | ------- | ------------------------------------------------------------------------ |
-| `enableCancel`     | `boolean` | `true`  | `Esc` restores the entity to the transform it had when the gizmo opened. |
-| `snapToGround`     | `boolean` | `true`  | Show the ground-snap control.                                            |
-| `enableSnapToggle` | `boolean` | `true`  | Show the snap toggle.                                                    |
-| `enableCopy`       | `boolean` | `true`  | Show the copy control. Copies `vec3` position and `vec3` rotation.       |
-| `snapEnabled`      | `boolean` | `false` | Start with snap already on.                                              |
-| `translationSnap`  | `number`  | `0.25`  | Snap step in metres while snap is on.                                    |
-| `rotationSnap`     | `number`  | `15`    | Snap step in degrees while snap is on.                                   |
-| `scaleSnap`        | `number`  | `0.1`   | Scale snap step while snap is on.                                        |
-
-## HUD [#hud]
-
-When `sleepless_prompts` is started and `prompts` is not `false`, the controls use a prompt strip. Otherwise they use ox\_lib text UI, which also prints the live position and rotation when `showCoords` is true.
-
-```lua
-Config.prompts = true
-Config.promptPosition = 'bottom-center'
-Config.promptLayout = 'row'
-Config.textUiPosition = 'right-center'
-Config.showCoords = true
-```
-
-| Option           | Type                  | Default           | Description                                                                                   |
-| ---------------- | --------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
-| `prompts`        | `boolean`             | `true`            | Use sleepless\_prompts when that resource is started. `false` always uses text UI.            |
-| `promptPosition` | `string`              | `'bottom-center'` | Prompt slot. See [Prompts](/docs/prompts).                                                    |
-| `promptLayout`   | `'row'` \| `'column'` | `'row'`           | Prompt layout.                                                                                |
-| `textUiPosition` | `string`              | `'right-center'`  | ox\_lib text UI position when prompts are not showing.                                        |
-| `showCoords`     | `boolean`             | `true`            | Include position and rotation in the text UI. The prompt strip does not repeat these numbers. |
-
-## Debug [#debug]
-
-```lua
-Config.debug = false
-```
-
-| Option  | Type      | Default | Description                                                 |
-| ------- | --------- | ------- | ----------------------------------------------------------- |
-| `debug` | `boolean` | `false` | Register `/testGizmo`. Do not enable this on a live server. |
-
-
-# Object Gizmo (/docs/gizmo)
-
-
-
-
-
-A drop-in 3D gizmo for moving, rotating, and optionally scaling entities. `exports.object_gizmo:useGizmo(entity)` blocks until the player finishes and returns `handle`, `position`, and `rotation`.
-
-<ResourceLinks repo="https://github.com/DemiAutomatic/object_gizmo" />
-
-<Callout type="info">
-  Keep the resource folder named `object_gizmo`. Existing scripts that call `exports.object_gizmo:useGizmo` keep working. `cancelled` and `confirmed` are extra result fields and are safe to ignore.
-</Callout>
-
-## Features [#features]
-
-* Translate, rotate, and optional scale handles drawn with Three.js
-* Gameplay camera, or a scripted orbit camera, chosen per call
-* World or local space
-* Handles on the entity origin, or on the model bounds center
-* Snap to ground, grid snap, and copy the transform to the clipboard
-* Distance limit and an ox\_lib zone bounds limit
-* Control strip uses [sleepless\_prompts](/docs/prompts) when that resource is running, and ox\_lib text UI otherwise
-* Outline on objects, and a fade on peds
-
-## Dependencies [#dependencies]
-
-* [ox\_lib](https://github.com/communityox/ox_lib) (required)
-* [sleepless\_prompts](/docs/prompts) (optional)
-
-## Installation [#installation]
-
-<div className="fd-steps">
-  <div className="fd-step">
-    ### Download the Resource [#download-the-resource-step]
-
-    Download a [release](https://github.com/DemiAutomatic/object_gizmo/releases) or clone the repository. The gizmo UI is the built `web/dist` folder. You do not need to build it unless you change `web/src`.
-  </div>
-
-  <div className="fd-step">
-    ### Add to Server [#add-to-server-step]
-
-    Place the `object_gizmo` folder in your server's resources directory.
-  </div>
-
-  <div className="fd-step">
-    ### Configure Your Server [#configure-your-server-step]
-
-    Add the following to your `server.cfg`, after `ox_lib`:
-
-    ```bash
-    ensure ox_lib
-    ensure object_gizmo
-    ```
-
-    Start `sleepless_prompts` as well if you want the prompt strip. It is not a dependency.
-  </div>
-
-  <div className="fd-step">
-    ### Configure the Resource [#configure-the-resource-step]
-
-    Edit `config.lua` for the defaults every call inherits. See [Configuration](/docs/gizmo/configuration). Pass a table to `useGizmo` when one placement needs different settings. See [Call Options](/docs/gizmo/options).
-  </div>
-</div>
-
-## Quick Start [#quick-start]
-
-```lua
-local result = exports.object_gizmo:useGizmo(entity)
-
-if result.confirmed then
-    print(result.position, result.rotation)
-end
-```
-
-A number as the second argument is a distance limit, in metres, measured from the entity origin when the gizmo opened:
-
-```lua
-local result = exports.object_gizmo:useGizmo(entity, 2.5)
-```
-
-Switch the camera for a single call without changing `config.lua`:
-
-```lua
-exports.object_gizmo:useGizmo(entity, { camera = 'gameplay' })
-exports.object_gizmo:useGizmo(entity, { camera = 'orbit' })
-```
-
-## Controls [#controls]
-
-Players can rebind these under Settings, Key Bindings, FiveM.
-
-| Key      | Action                                             |
-| -------- | -------------------------------------------------- |
-| W        | Translate                                          |
-| R        | Rotate                                             |
-| S        | Scale, when scale is enabled for that call         |
-| Q        | World / local                                      |
-| Left Alt | Snap to ground                                     |
-| G        | Release the cursor so the gameplay camera can look |
-| X        | Toggle snap                                        |
-| C        | Copy the transform                                 |
-| Enter    | Finish                                             |
-| Esc      | Cancel and restore                                 |
-
-G is not used while the camera mode is `orbit`. Drag empty space to orbit, and scroll to zoom.
-
-Enter from the chat command that opened the gizmo is ignored. Press Enter again after the gizmo is open to finish.
-
-## Test Command [#test-command]
-
-`/testGizmo` is registered only when `Config.debug` is `true`. Leave that off on a live server. The command spawns a prop, or a ped, in front of the player.
-
-```lua
-/testGizmo
-/testGizmo prop_bench_01a
-/testGizmo ped
-/testGizmo ped a_f_y_business_01
-/testGizmo orbit
-/testGizmo orbit ped
-/testGizmo gameplay prop_barrier_work05
-```
-
-## Locales [#locales]
-
-Set the language with the `ox:locale` convar, for example `setr ox:locale "de"`.
-
-Available: `cs`, `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `pt-br`, `ru`, `sv`, `tr`.
-
-## Support [#support]
-
-If you need help or have questions:
-
-* [Discord](https://discord.gg/A2bDPbfgNP)
-* [GitHub Issues](https://github.com/DemiAutomatic/object_gizmo/issues)
-
-
-# Call Options (/docs/gizmo/options)
-
-
-
-Pass a table as the second argument of `useGizmo` to override [config.lua](/docs/gizmo/configuration) for that edit only. Omitted keys keep the config value.
-
-A number is shorthand for `distanceLimit`:
-
-```lua
-exports.object_gizmo:useGizmo(entity, 2.5)
-```
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    camera = 'orbit',
-    pivot = 'center',
-    enableScale = true,
-    distanceLimit = 4.0,
-})
-```
-
-## Editor [#editor]
-
-| Option            | Type                                     | Description                                                                 |
-| ----------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
-| `camera`          | `'gameplay'` \| `'orbit'`                | Camera for this edit.                                                       |
-| `mode`            | `'translate'` \| `'rotate'` \| `'scale'` | Starting mode.                                                              |
-| `space`           | `'world'` \| `'local'`                   | `relative` is accepted and treated as `local`.                              |
-| `pivot`           | `'origin'` \| `'center'`                 | Where the handles sit. The returned position is always the entity origin.   |
-| `enableScale`     | `boolean`                                | Allow scale mode on this call.                                              |
-| `enableRotate`    | `boolean`                                | Allow rotate mode. Default `true`.                                          |
-| `enableTranslate` | `boolean`                                | Allow translate mode. Default `true`.                                       |
-| `gizmoSize`       | `number`                                 | Handle size.                                                                |
-| `axes`            | `{ x, y, z }`                            | GTA axes. `z = false` hides the vertical handle. Missing axes stay visible. |
-
-## Orbit [#orbit]
-
-`orbit` is merged over `Config.orbit`. Set only the fields this call should change.
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    camera = 'orbit',
-    orbit = {
-        minRadius = 2.0,
-        maxRadius = 8.0,
-        zoomStep = 0.5,
-    },
-})
-```
-
-| Field         | Type     | Description                         |
-| ------------- | -------- | ----------------------------------- |
-| `minRadius`   | `number` | Closest orbit distance, in metres.  |
-| `maxRadius`   | `number` | Farthest orbit distance, in metres. |
-| `zoomStep`    | `number` | Scroll step, in metres.             |
-| `sensitivity` | `number` | Drag sensitivity.                   |
-| `blend`       | `number` | Camera blend, in milliseconds.      |
-
-## Bounds [#bounds]
-
-`bounds` keeps the entity origin inside a volume. The check is that zone's `contains`, so a rotated box and a poly thickness behave the same as they do elsewhere in ox\_lib.
-
-Pass a zone you already created:
-
-```lua
-local room = lib.zones.box({
-    coords = vec3(100.0, 200.0, 30.0),
-    size = vec3(4.0, 4.0, 3.0),
-    rotation = 45,
-})
-
-exports.object_gizmo:useGizmo(entity, {
-    bounds = room,
-})
-```
-
-Or pass a definition. It uses the same fields as `lib.zones.box`, `lib.zones.sphere`, or `lib.zones.poly`, plus `type`. The temporary zone is removed when the gizmo closes. A zone you created yourself is left in place.
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    bounds = {
-        type = 'sphere',
-        coords = GetEntityCoords(entity),
-        radius = 3.0,
-        debug = true,
-    },
-})
-```
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    bounds = {
-        type = 'poly',
-        points = {
-            vec3(100.0, 200.0, 30.0),
-            vec3(104.0, 200.0, 30.0),
-            vec3(104.0, 204.0, 30.0),
-            vec3(100.0, 204.0, 30.0),
-        },
-        thickness = 4.0,
-    },
-})
-```
-
-`debug = true` on a definition draws the zone for the edit.
-
-If the entity starts outside the zone, and the zone center is inside, the entity is pulled to the edge when the gizmo opens. Dragging past the edge stops on it. The prompt shows the limit. `distanceLimit` still applies, and the entity has to satisfy both.
-
-<Callout type="info">
-  Bounds constrain the entity origin, which is the `position` you get back. With `pivot = 'center'`, the handles can stop before the zone edge by the distance from the origin to the model center.
-</Callout>
-
-## Distance [#distance]
-
-| Option          | Type      | Description                                                                               |
-| --------------- | --------- | ----------------------------------------------------------------------------------------- |
-| `distanceLimit` | `number`  | Max metres from `origin`. `0` or omitting it disables the limit.                          |
-| `origin`        | `vector3` | Point the distance is measured from. Default is the entity position when the gizmo opens. |
-
-## Highlight And Physics [#highlight-and-physics]
-
-| Option             | Type             | Description                                                  |
-| ------------------ | ---------------- | ------------------------------------------------------------ |
-| `outline`          | `boolean`        | Draw the outline. Default `true`. Peds fade instead.         |
-| `outlineColor`     | `{ r, g, b, a }` | Outline colour for this call.                                |
-| `outlineShader`    | `number`         | `0` hard edge, `1` softer edge.                              |
-| `pedAlpha`         | `number`         | Ped alpha while editing.                                     |
-| `freezeEntity`     | `boolean`        | Freeze the entity, then restore the previous freeze state.   |
-| `freezePlayer`     | `boolean`        | Freeze the player ped.                                       |
-| `disableCollision` | `boolean`        | Disable entity collision for the edit, then turn it back on. |
-| `playerCanMove`    | `boolean`        | Allow the player to walk while the gizmo is open.            |
-| `requestControl`   | `boolean`        | Request network control of a networked entity.               |
-
-## Controls And HUD [#controls-and-hud]
-
-| Option             | Type                  | Description                                                                      |
-| ------------------ | --------------------- | -------------------------------------------------------------------------------- |
-| `enableCancel`     | `boolean`             | `Esc` cancels and can restore the entity.                                        |
-| `restoreOnCancel`  | `boolean`             | Put the entity back when the edit is cancelled. Default `true`.                  |
-| `snapToGround`     | `boolean`             | Show ground snap.                                                                |
-| `enableSnapToggle` | `boolean`             | Show the snap toggle.                                                            |
-| `snap`             | `boolean`             | Start with snap on. Matches `Config.snapEnabled`.                                |
-| `translationSnap`  | `number`              | Metres while snap is on.                                                         |
-| `rotationSnap`     | `number`              | Degrees while snap is on.                                                        |
-| `scaleSnap`        | `number`              | Scale step while snap is on.                                                     |
-| `enableCopy`       | `boolean`             | Show the copy control.                                                           |
-| `prompts`          | `boolean`             | Use sleepless\_prompts for this call when it is started. `false` forces text UI. |
-| `promptPosition`   | `string`              | Prompt slot for this call.                                                       |
-| `promptLayout`     | `'row'` \| `'column'` | Prompt layout for this call.                                                     |
-| `textUiPosition`   | `string`              | Text UI position for this call.                                                  |
-| `showCoords`       | `boolean`             | Print position and rotation in the text UI.                                      |
-
-## onChange [#onchange]
-
-Called while the entity is moving. `confirmed` is `false` until the player finishes. Errors in the callback are caught and do not close the gizmo.
-
-```lua
-exports.object_gizmo:useGizmo(entity, {
-    onChange = function(update)
-        print(update.position)
-    end,
-})
-```
-
-
 # Configuration (/docs/interact/configuration)
 
 
@@ -1806,34 +1806,34 @@ config.showKeyBindBehavior = 'toggle'
 
 ## Options Explained [#options-explained]
 
-| Option                | Type              | Default                        | Description                                                                                                                                                                                                                                                                                                     |
-| --------------------- | ----------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `maxInteractDistance` | `number`          | `5.0`                          | Maximum distance at which interact indicator sprites are rendered. Keep low for performance.                                                                                                                                                                                                                    |
-| `maxIndicators`       | `number`          | `8`                            | Max distant marker sprites drawn per frame. The active prompt is not counted. Raise it in busy areas if dots vanish when many targets are nearby.                                                                                                                                                               |
-| `requireLookAt`       | `boolean`         | `true`                         | If true, the prompt only opens when the target is inside `lookRadius` of the reticle. If false, the closest valid nearby interact opens without aiming.                                                                                                                                                         |
-| `lookRadius`          | `number`          | `0.05`                         | How close to screen center a target must be to open the prompt. Units are a fraction of screen height. Raise it to aim looser. Ignored when `requireLookAt` is false.                                                                                                                                           |
-| `autoCenter`          | `boolean`         | `true`                         | If true, entity options without `offset`, `offsetAbsolute`, or `bones` are placed at the model bounding-box center instead of the entity origin.                                                                                                                                                                |
-| `requireLos`          | `boolean`         | `true`                         | Hide interacts the player cannot see.                                                                                                                                                                                                                                                                           |
-| `losFlags`            | `number`          | `17`                           | What blocks line of sight. `1` world, `2` vehicles, `4` peds, `16` objects.                                                                                                                                                                                                                                     |
-| `losShellDepth`       | `number`          | `2.0`                          | How far collision in front of an ATM can be and still count as visible.                                                                                                                                                                                                                                         |
-| `debug`               | `boolean`         | `false`                        | Draw the line-of-sight probe. `/interact_debug` toggles it. `/interact_los` prints that probe while it is on.                                                                                                                                                                                                   |
-| `hideWhenEmpty`       | `table`           | globals `true`, others `false` | Per interact type: hide the distant marker when every option on that target is currently invalid (`canInteract`, distance, groups, items, in-vehicle). Globals default to hide so nearby peds/vehicles/objects do not spam sprites. Models, entities, and coords keep the marker unless you set them to `true`. |
-| `duiScale`            | `number`          | `0.2`                          | World size of the prompt sprite. The prompt fills the DUI texture, so this is the on-screen size of the prompt itself. Raise it to make the prompt larger in the world.                                                                                                                                         |
-| `duiResolution`       | `number`          | `2048`                         | Cap on the DUI texture long edge. The texture is sized to 2x the on-screen sprite so type stays sharp. This only clamps very large resolutions.                                                                                                                                                                 |
-| `theme`               | `string`          | `'modern'`                     | Visual look of the world prompt. Must match a file in `web/themes/<id>.css`.                                                                                                                                                                                                                                    |
-| `themeColors`         | `table`           | see above                      | Per-theme RGBA accent `{ r, g, b, a }` (0-255). Each theme uses it as its live color.                                                                                                                                                                                                                           |
-| `themeColor`          | `number[] \| nil` | `nil`                          | Optional global accent override. When set, every theme uses this color instead of `themeColors`.                                                                                                                                                                                                                |
-| `syncAccent`          | `boolean`         | `false`                        | When true, the shared `sleepless:ui:primary` accent replaces the theme accent. `themeColor` still wins.                                                                                                                                                                                                         |
-| `compactOptions`      | `boolean`         | `true`                         | Compact multi-option prompt. See [Compact prompt](#compact-prompt).                                                                                                                                                                                                                                             |
-| `compactIdleMs`       | `number`          | `2500`                         | Idle time in milliseconds before a compact list collapses. Minimum `500`.                                                                                                                                                                                                                                       |
-| `defaultInteractKey`  | `string`          | `'E'`                          | Default mapping for the interact action. Players can rebind it in GTA Settings; the prompt shows the live key.                                                                                                                                                                                                  |
-| `indicator`           | `string`          | `'ripple'`                     | Distant marker id. Loads `web/indicators/<id>.css`. A missing id draws nothing.                                                                                                                                                                                                                                 |
-| `indicatorScale`      | `number`          | `0.02`                         | World size of the distant marker. Every id uses this same scale.                                                                                                                                                                                                                                                |
-| `indicatorColors`     | `table`           | white, theme                   | `{ color1, color2 }`. Each color is `{ r, g, b }` or `{ r, g, b, a }`. Leave off `a` for a solid color. `0` to `1` is a fraction (`0.5` is half). Above `1` it is `0` to `255`, same as `themeColors`. A nil color keeps the default: white, then the theme accent.                                             |
-| `CenterDot`           | `table`           | `mpcarhud` colour icon         | Screen-center circle while at least one usable interact is nearby. Set `enabled` to `false` to hide it. `color` tints the sprite. `scale` is screen size, `x` / `y` are 0-1 screen position. Optional `file` loads a PNG instead of `dict` / `txt`.                                                             |
-| `useShowKeyBind`      | `boolean`         | `false`                        | Whether a keybind is required to show/hide interactions.                                                                                                                                                                                                                                                        |
-| `defaultShowKeyBind`  | `string`          | `'LMENU'`                      | The default key mapping for toggling interaction visibility.                                                                                                                                                                                                                                                    |
-| `showKeyBindBehavior` | `string`          | `'toggle'`                     | `"hold"` requires holding the key; `"toggle"` switches on/off per press.                                                                                                                                                                                                                                        |
+| Option                | Type              | Default                        | Description                                                                                                                                                                                                                                                                                                                                     |
+| --------------------- | ----------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxInteractDistance` | `number`          | `5.0`                          | Maximum distance at which interact indicator sprites are rendered. Keep low for performance.                                                                                                                                                                                                                                                    |
+| `maxIndicators`       | `number`          | `8`                            | Max distant marker sprites drawn per frame. The active prompt is not counted. Raise it in busy areas if dots vanish when many targets are nearby.                                                                                                                                                                                               |
+| `requireLookAt`       | `boolean`         | `true`                         | Default look-at rule for options. If true, an option opens only when the target is inside `lookRadius` of the reticle, unless that option sets `requireLookAt` to `false`. If false, options open from proximity and line of sight unless the option sets `requireLookAt` to `true`. An aimed target still wins over a nearby proximity prompt. |
+| `lookRadius`          | `number`          | `0.05`                         | How close to screen center a target must be to open a look-at option. Units are a fraction of screen height. Raise it to aim looser. Options with `requireLookAt` false ignore this.                                                                                                                                                            |
+| `autoCenter`          | `boolean`         | `true`                         | If true, entity options without `offset`, `offsetAbsolute`, or `bones` are placed at the model bounding-box center instead of the entity origin.                                                                                                                                                                                                |
+| `requireLos`          | `boolean`         | `true`                         | Hide interacts the player cannot see.                                                                                                                                                                                                                                                                                                           |
+| `losFlags`            | `number`          | `17`                           | What blocks line of sight. `1` world, `2` vehicles, `4` peds, `16` objects.                                                                                                                                                                                                                                                                     |
+| `losShellDepth`       | `number`          | `2.0`                          | How far collision in front of an ATM can be and still count as visible.                                                                                                                                                                                                                                                                         |
+| `debug`               | `boolean`         | `false`                        | Draw the line-of-sight probe. `/interact_debug` toggles it. `/interact_los` prints that probe while it is on.                                                                                                                                                                                                                                   |
+| `hideWhenEmpty`       | `table`           | globals `true`, others `false` | Per interact type: hide the distant marker when every option on that target is currently invalid (`canInteract`, distance, groups, items, in-vehicle). Globals default to hide so nearby peds/vehicles/objects do not spam sprites. Models, entities, and coords keep the marker unless you set them to `true`.                                 |
+| `duiScale`            | `number`          | `0.2`                          | World size of the prompt sprite. The prompt fills the DUI texture, so this is the on-screen size of the prompt itself. Raise it to make the prompt larger in the world.                                                                                                                                                                         |
+| `duiResolution`       | `number`          | `2048`                         | Cap on the DUI texture long edge. The texture is sized to 2x the on-screen sprite so type stays sharp. This only clamps very large resolutions.                                                                                                                                                                                                 |
+| `theme`               | `string`          | `'modern'`                     | Visual look of the world prompt. Must match a file in `web/themes/<id>.css`.                                                                                                                                                                                                                                                                    |
+| `themeColors`         | `table`           | see above                      | Per-theme RGBA accent `{ r, g, b, a }` (0-255). Each theme uses it as its live color.                                                                                                                                                                                                                                                           |
+| `themeColor`          | `number[] \| nil` | `nil`                          | Optional global accent override. When set, every theme uses this color instead of `themeColors`.                                                                                                                                                                                                                                                |
+| `syncAccent`          | `boolean`         | `false`                        | When true, the shared `sleepless:ui:primary` accent replaces the theme accent. `themeColor` still wins.                                                                                                                                                                                                                                         |
+| `compactOptions`      | `boolean`         | `true`                         | Compact multi-option prompt. See [Compact prompt](#compact-prompt).                                                                                                                                                                                                                                                                             |
+| `compactIdleMs`       | `number`          | `2500`                         | Idle time in milliseconds before a compact list collapses. Minimum `500`.                                                                                                                                                                                                                                                                       |
+| `defaultInteractKey`  | `string`          | `'E'`                          | Default mapping for the interact action. Players can rebind it in GTA Settings; the prompt shows the live key.                                                                                                                                                                                                                                  |
+| `indicator`           | `string`          | `'ripple'`                     | Distant marker id. Loads `web/indicators/<id>.css`. A missing id draws nothing.                                                                                                                                                                                                                                                                 |
+| `indicatorScale`      | `number`          | `0.02`                         | World size of the distant marker. Every id uses this same scale.                                                                                                                                                                                                                                                                                |
+| `indicatorColors`     | `table`           | white, theme                   | `{ color1, color2 }`. Each color is `{ r, g, b }` or `{ r, g, b, a }`. Leave off `a` for a solid color. `0` to `1` is a fraction (`0.5` is half). Above `1` it is `0` to `255`, same as `themeColors`. A nil color keeps the default: white, then the theme accent.                                                                             |
+| `CenterDot`           | `table`           | `mpcarhud` colour icon         | Screen-center circle while at least one usable interact is nearby. Set `enabled` to `false` to hide it. `color` tints the sprite. `scale` is screen size, `x` / `y` are 0-1 screen position. Optional `file` loads a PNG instead of `dict` / `txt`.                                                                                             |
+| `useShowKeyBind`      | `boolean`         | `false`                        | Whether a keybind is required to show/hide interactions.                                                                                                                                                                                                                                                                                        |
+| `defaultShowKeyBind`  | `string`          | `'LMENU'`                      | The default key mapping for toggling interaction visibility.                                                                                                                                                                                                                                                                                    |
+| `showKeyBindBehavior` | `string`          | `'toggle'`                     | `"hold"` requires holding the key; `"toggle"` switches on/off per press.                                                                                                                                                                                                                                                                        |
 
 <Callout type="info">
   The `maxInteractDistance` directly affects performance. A lower value means fewer interactions are checked and rendered each frame.
@@ -2323,6 +2323,7 @@ All interact actions are formatted as an array containing objects with the follo
 ---@field holdTime? number Makes the option a press and hold and sets how long it should be held for (milliseconds).
 ---@field canInteract? fun(entity: number, distance: number, coords: vector3, name: string): boolean? A function to determine if the option can be interacted with.
 ---@field hideWhenEmpty? boolean Override `config.hideWhenEmpty` for this option. True hides the distant marker when this option is invalid. False keeps it.
+---@field requireLookAt? boolean Override `config.requireLookAt` for this option. False opens it from proximity and line of sight.
 ---@field name? string A unique identifier for the option.
 ---@field resource? string The resource that registered the option.
 ---@field offset? vector3 A relative offset from the entity's position.
@@ -2346,34 +2347,35 @@ All interact actions are formatted as an array containing objects with the follo
 
 ### Properties [#properties]
 
-| Property         | Type                          | Required | Description                                                                                                                                                           |
-| ---------------- | ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`          | `string`                      | Yes      | The display label for the option                                                                                                                                      |
-| `icon`           | `string`                      | No       | FontAwesome icon name                                                                                                                                                 |
-| `iconColor`      | `string`                      | No       | CSS color for the icon                                                                                                                                                |
-| `distance`       | `number`                      | No       | Maximum distance at which the option is available. Defaults to `2`                                                                                                    |
-| `holdTime`       | `number`                      | No       | Press-and-hold duration in milliseconds                                                                                                                               |
-| `canInteract`    | `function`                    | No       | Function to determine if the option can be interacted with                                                                                                            |
-| `hideWhenEmpty`  | `boolean`                     | No       | Overrides `config.hideWhenEmpty` for this option. `true` hides the distant marker when the option is invalid. `false` keeps it. Takes priority over the type default. |
-| `name`           | `string`                      | No       | A unique identifier for the option                                                                                                                                    |
-| `resource`       | `string`                      | No       | The resource that registered the option                                                                                                                               |
-| `offset`         | `vector3`                     | No       | Relative offset from the entity's position                                                                                                                            |
-| `offsetAbsolute` | `vector3`                     | No       | Absolute offset in world coordinates                                                                                                                                  |
-| `color`          | `number[]`                    | No       | RGBA array `{r, g, b, a}` overriding the theme accent for that option                                                                                                 |
-| `groups`         | `string \| string[] \| table` | No       | Job, gang, or group filter. The option is hidden when the player does not match. The running framework decides the shape                                              |
-| `items`          | `string \| string[] \| table` | No       | Item the player must carry. A name-to-count table requires each amount                                                                                                |
-| `anyItem`        | `boolean`                     | No       | When `true`, one matching item is enough                                                                                                                              |
-| `bones`          | `string \| string[]`          | No       | Bone ID(s) associated with the option                                                                                                                                 |
-| `allowInVehicle` | `boolean`                     | No       | Allow usage inside a vehicle                                                                                                                                          |
-| `onSelect`       | `function`                    | No       | Callback when the option is selected                                                                                                                                  |
-| `cooldown`       | `number`                      | No       | Cooldown in milliseconds after selection. Defaults to `1500`. Set `0` to skip it                                                                                      |
-| `export`         | `string`                      | No       | Export function name to call                                                                                                                                          |
-| `event`          | `string`                      | No       | Client-side event to trigger                                                                                                                                          |
-| `serverEvent`    | `string`                      | No       | Server-side event to trigger                                                                                                                                          |
-| `command`        | `string`                      | No       | Command to execute                                                                                                                                                    |
-| `onActive`       | `function`                    | No       | Callback when the option becomes active                                                                                                                               |
-| `onInactive`     | `function`                    | No       | Callback when the option becomes inactive                                                                                                                             |
-| `whileActive`    | `function`                    | No       | Callback that runs in a loop while the option is active                                                                                                               |
+| Property         | Type                          | Required | Description                                                                                                                                                                                                      |
+| ---------------- | ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`          | `string`                      | Yes      | The display label for the option                                                                                                                                                                                 |
+| `icon`           | `string`                      | No       | FontAwesome icon name                                                                                                                                                                                            |
+| `iconColor`      | `string`                      | No       | CSS color for the icon                                                                                                                                                                                           |
+| `distance`       | `number`                      | No       | Maximum distance at which the option is available. Defaults to `2`                                                                                                                                               |
+| `holdTime`       | `number`                      | No       | Press-and-hold duration in milliseconds                                                                                                                                                                          |
+| `canInteract`    | `function`                    | No       | Function to determine if the option can be interacted with                                                                                                                                                       |
+| `hideWhenEmpty`  | `boolean`                     | No       | Overrides `config.hideWhenEmpty` for this option. `true` hides the distant marker when the option is invalid. `false` keeps it. Takes priority over the type default.                                            |
+| `requireLookAt`  | `boolean`                     | No       | Overrides `config.requireLookAt` for this option. `false` opens it from proximity and line of sight while the point is in range and on screen. `true` still requires the reticle when the global setting is off. |
+| `name`           | `string`                      | No       | A unique identifier for the option                                                                                                                                                                               |
+| `resource`       | `string`                      | No       | The resource that registered the option                                                                                                                                                                          |
+| `offset`         | `vector3`                     | No       | Relative offset from the entity's position                                                                                                                                                                       |
+| `offsetAbsolute` | `vector3`                     | No       | Absolute offset in world coordinates                                                                                                                                                                             |
+| `color`          | `number[]`                    | No       | RGBA array `{r, g, b, a}` overriding the theme accent for that option                                                                                                                                            |
+| `groups`         | `string \| string[] \| table` | No       | Job, gang, or group filter. The option is hidden when the player does not match. The running framework decides the shape                                                                                         |
+| `items`          | `string \| string[] \| table` | No       | Item the player must carry. A name-to-count table requires each amount                                                                                                                                           |
+| `anyItem`        | `boolean`                     | No       | When `true`, one matching item is enough                                                                                                                                                                         |
+| `bones`          | `string \| string[]`          | No       | Bone ID(s) associated with the option                                                                                                                                                                            |
+| `allowInVehicle` | `boolean`                     | No       | Allow usage inside a vehicle                                                                                                                                                                                     |
+| `onSelect`       | `function`                    | No       | Callback when the option is selected                                                                                                                                                                             |
+| `cooldown`       | `number`                      | No       | Cooldown in milliseconds after selection. Defaults to `1500`. Set `0` to skip it                                                                                                                                 |
+| `export`         | `string`                      | No       | Export function name to call                                                                                                                                                                                     |
+| `event`          | `string`                      | No       | Client-side event to trigger                                                                                                                                                                                     |
+| `serverEvent`    | `string`                      | No       | Server-side event to trigger                                                                                                                                                                                     |
+| `command`        | `string`                      | No       | Command to execute                                                                                                                                                                                               |
+| `onActive`       | `function`                    | No       | Callback when the option becomes active                                                                                                                                                                          |
+| `onInactive`     | `function`                    | No       | Callback when the option becomes inactive                                                                                                                                                                        |
+| `whileActive`    | `function`                    | No       | Callback that runs in a loop while the option is active                                                                                                                                                          |
 
 ## Callback Response [#callback-response]
 
@@ -2422,6 +2424,16 @@ local options = {
         distance = 1.5,
         holdTime = 3000,
         serverEvent = "myresource:robPed",
+    },
+    {
+        label = "Open Door",
+        name = "open_door",
+        icon = "door-open",
+        distance = 2.0,
+        requireLookAt = false,
+        onSelect = function(data)
+            print("Opening door", data.coords)
+        end,
     },
 }
 ```
@@ -6476,6 +6488,112 @@ end)
 Client exports are documented on [Client](/docs/waypoints/exports/Client). Server exports are documented on [Server](/docs/waypoints/exports/Server). Defaults live in [Configuration](/docs/waypoints/configuration#timers).
 
 
+# Client Exports (/docs/gizmo/exports/Client)
+
+
+
+Client exports for opening the gizmo and reading the transform the player settled on. Option fields are documented on [Call Options](/docs/gizmo/options).
+
+The resource also emits local events. They are not networked.
+
+| Event                              | Arguments | When                                                          |
+| ---------------------------------- | --------- | ------------------------------------------------------------- |
+| `object_gizmo:client:editStarted`  | `entity`  | The gizmo has opened.                                         |
+| `object_gizmo:client:editFinished` | `result`  | The gizmo has closed. `result` matches the `useGizmo` return. |
+
+```lua
+AddEventHandler('object_gizmo:client:editFinished', function(result)
+    if not result.confirmed then return end
+    TriggerServerEvent('myresource:server:savedPlacement', result.position, result.rotation)
+end)
+```
+
+***
+
+## useGizmo [#usegizmo]
+
+Opens the gizmo on an entity and blocks until the player finishes, cancels, or the entity disappears.
+
+```lua
+local result = exports.object_gizmo:useGizmo(entity)
+local result = exports.object_gizmo:useGizmo(entity, options)
+local result = exports.object_gizmo:useGizmo(entity, distanceLimit)
+```
+
+### Parameters [#parameters]
+
+| Parameter | Type              | Description                                                         |
+| --------- | ----------------- | ------------------------------------------------------------------- |
+| `entity`  | `number`          | Entity handle to edit.                                              |
+| `options` | `table \| number` | [Call options](/docs/gizmo/options), or a distance limit in metres. |
+
+### Returns [#returns]
+
+Always a table.
+
+| Field       | Type      | Description                                                                                           |
+| ----------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| `handle`    | `number`  | The entity that was edited.                                                                           |
+| `position`  | `vector3` | Entity coordinates when the gizmo closed. After a cancel with restore, this is the original position. |
+| `rotation`  | `vector3` | Entity rotation when the gizmo closed.                                                                |
+| `cancelled` | `boolean` | `true` when the player cancelled, the gizmo was already open, or the entity was invalid.              |
+| `confirmed` | `boolean` | `true` when the player finished with the confirm control.                                             |
+
+Calling `useGizmo` while one is already open returns immediately with `cancelled = true` and does not change the open edit.
+
+### Example [#example]
+
+```lua
+local result = exports.object_gizmo:useGizmo(object, {
+    camera = 'gameplay',
+    pivot = 'center',
+    bounds = roomZone,
+})
+
+if result.confirmed then
+    lib.print.info(result.position, result.rotation)
+end
+```
+
+***
+
+## isGizmoActive [#isgizmoactive]
+
+```lua
+local active = exports.object_gizmo:isGizmoActive()
+```
+
+### Returns [#returns-1]
+
+| Type      | Description                           |
+| --------- | ------------------------------------- |
+| `boolean` | `true` while a gizmo session is open. |
+
+***
+
+## cancelGizmo [#cancelgizmo]
+
+Cancels the open gizmo. When restore-on-cancel is enabled, the entity returns to the transform it had when the gizmo opened.
+
+```lua
+exports.object_gizmo:cancelGizmo()
+```
+
+Does nothing if no gizmo is open.
+
+***
+
+## confirmGizmo [#confirmgizmo]
+
+Finishes the open gizmo and keeps the current transform.
+
+```lua
+exports.object_gizmo:confirmGizmo()
+```
+
+Does nothing if no gizmo is open.
+
+
 # Client Events (/docs/crafting/Events/Client)
 
 
@@ -7001,112 +7119,6 @@ local name = exports.sleepless_grid:getBucketName(bucket)
 ```
 
 Returns `nil` when routing is not running, or the bucket has no name.
-
-
-# Client Exports (/docs/gizmo/exports/Client)
-
-
-
-Client exports for opening the gizmo and reading the transform the player settled on. Option fields are documented on [Call Options](/docs/gizmo/options).
-
-The resource also emits local events. They are not networked.
-
-| Event                              | Arguments | When                                                          |
-| ---------------------------------- | --------- | ------------------------------------------------------------- |
-| `object_gizmo:client:editStarted`  | `entity`  | The gizmo has opened.                                         |
-| `object_gizmo:client:editFinished` | `result`  | The gizmo has closed. `result` matches the `useGizmo` return. |
-
-```lua
-AddEventHandler('object_gizmo:client:editFinished', function(result)
-    if not result.confirmed then return end
-    TriggerServerEvent('myresource:server:savedPlacement', result.position, result.rotation)
-end)
-```
-
-***
-
-## useGizmo [#usegizmo]
-
-Opens the gizmo on an entity and blocks until the player finishes, cancels, or the entity disappears.
-
-```lua
-local result = exports.object_gizmo:useGizmo(entity)
-local result = exports.object_gizmo:useGizmo(entity, options)
-local result = exports.object_gizmo:useGizmo(entity, distanceLimit)
-```
-
-### Parameters [#parameters]
-
-| Parameter | Type              | Description                                                         |
-| --------- | ----------------- | ------------------------------------------------------------------- |
-| `entity`  | `number`          | Entity handle to edit.                                              |
-| `options` | `table \| number` | [Call options](/docs/gizmo/options), or a distance limit in metres. |
-
-### Returns [#returns]
-
-Always a table.
-
-| Field       | Type      | Description                                                                                           |
-| ----------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| `handle`    | `number`  | The entity that was edited.                                                                           |
-| `position`  | `vector3` | Entity coordinates when the gizmo closed. After a cancel with restore, this is the original position. |
-| `rotation`  | `vector3` | Entity rotation when the gizmo closed.                                                                |
-| `cancelled` | `boolean` | `true` when the player cancelled, the gizmo was already open, or the entity was invalid.              |
-| `confirmed` | `boolean` | `true` when the player finished with the confirm control.                                             |
-
-Calling `useGizmo` while one is already open returns immediately with `cancelled = true` and does not change the open edit.
-
-### Example [#example]
-
-```lua
-local result = exports.object_gizmo:useGizmo(object, {
-    camera = 'gameplay',
-    pivot = 'center',
-    bounds = roomZone,
-})
-
-if result.confirmed then
-    lib.print.info(result.position, result.rotation)
-end
-```
-
-***
-
-## isGizmoActive [#isgizmoactive]
-
-```lua
-local active = exports.object_gizmo:isGizmoActive()
-```
-
-### Returns [#returns-1]
-
-| Type      | Description                           |
-| --------- | ------------------------------------- |
-| `boolean` | `true` while a gizmo session is open. |
-
-***
-
-## cancelGizmo [#cancelgizmo]
-
-Cancels the open gizmo. When restore-on-cancel is enabled, the entity returns to the transform it had when the gizmo opened.
-
-```lua
-exports.object_gizmo:cancelGizmo()
-```
-
-Does nothing if no gizmo is open.
-
-***
-
-## confirmGizmo [#confirmgizmo]
-
-Finishes the open gizmo and keeps the current transform.
-
-```lua
-exports.object_gizmo:confirmGizmo()
-```
-
-Does nothing if no gizmo is open.
 
 
 # Client Exports (/docs/interact/exports/Client)
